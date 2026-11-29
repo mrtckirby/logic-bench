@@ -8,7 +8,17 @@ In Practice Mode, click intermediate and output cells to enter answers. The
 score checks the currently visible cells; hiding intermediate steps preserves
 their answers until you reset practice or change the expression.
 
-After changing Tailwind classes, run `npm ci` and `npm run build:css` to
-regenerate the stylesheet. Custom styles are in `app.css`.
+After changing Tailwind classes, use the [standalone Tailwind CSS CLI
+v4.3.3](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.3)
+from the repository directory to regenerate the stylesheet:
 
-Run `npm test` to check circuit rendering.
+```sh
+tailwindcss -i input.css -o style.css --minify
+```
+
+For development, add `--watch` to rebuild automatically. `input.css`
+explicitly scans `index.html`, including its JavaScript-generated classes; no
+`--content` argument or npm installation is needed. Deploy `index.html`,
+`style.css`, and `app.css` together. Custom styles are in `app.css`.
+
+Run `node --test` to check circuit rendering and practice mode.

@@ -1,10 +1,6 @@
 {
   "private": true,
   "scripts": {
-    "build:css": "tailwindcss -i input.css -o style.css --minify",
     "test": "node --test"
-  },
-  "devDependencies": {
-    "tailwindcss": "3.4.17"
   }
 }
