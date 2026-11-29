@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCSE CS Boolean Logic &amp; Gate Workbench</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Authentic Boolean Algebra Overbar Styling */
+    .bool-math {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-size: 1.75rem;
+      line-height: 2.2;
+      letter-spacing: 0.03em;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.15em;
+    }
+    .bool-var {
+      font-style: italic;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+    .bool-op {
+      font-style: normal;
+      font-weight: 600;
+      padding: 0 4px;
+      color: #334155;
+    }
+    /* Continuous overbar for NOT expressions with vertical stacking support */
+    .bool-not {
+      display: inline-flex;
+      align-items: baseline;
+      border-top: 2px solid #0f172a;
+      padding-top: 2px;
+      margin-top: 3px;
+      padding-left: 2px;
+      padding-right: 2px;
+      line-height: 1.15;
+    }
+    /* Slight extra spacing when overbars are nested inside overbars */
+    .bool-not .bool-not {
+      margin-top: 4px;
+      padding-top: 2px;
+      border-top-color: #1d4ed8;
+    }
+
+    /* Custom subtle grid background for schematic canvas */
+    .schematic-grid {
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Smooth custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Header Bar -->
+  <header class="bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2 rounded-lg shadow-inner flex items-center justify-center">
+          <!-- Mini Logic Gate Icon -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 6h6M4 18h6M10 3h7a9 9 0 0 1 0 18h-7V3zM26 12h4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">GCSE Boolean Logic &amp; Gate Workbench</h1>
+          <p class="text-xs text-slate-400">Convert expressions between Boolean algebra, IEEE logic gates &amp; truth tables</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <button id="btn-random" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Random GCSE Problem
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-5">
+
+    <!-- Input & Controls Card -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
+        <label for="expr-input" class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+          <span>Boolean Logic Expression</span>
+          <span class="text-xs font-normal text-slate-500 hidden sm:inline">(Supports <code class="bg-slate-100 px-1 rounded">AND</code>, <code class="bg-slate-100 px-1 rounded">OR</code>, <code class="bg-slate-100 px-1 rounded">NOT</code>, <code class="bg-slate-100 px-1 rounded">XOR</code> or symbols <code class="bg-slate-100 px-1 rounded">. + ! ^</code>)</span>
+        </label>
+
+        <!-- Presets Bar -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-slate-500 mr-1">GCSE Presets:</span>
+          <button data-expr="Q = (A AND B) OR NOT C" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
+            Security Alarm
+          </button>
+          <button data-expr="S = A XOR B" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
+            Half Adder Sum
+          </button>
+          <button data-expr="Q = NOT (A OR B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
+            De Morgan (NOR)
+          </button>
+          <button data-expr="Q = (A AND NOT B) OR (NOT A AND B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
+            XOR Equivalent
+          </button>
+          <button data-expr="Y = NOT ((A AND B) OR C)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
+            Nested Overbar
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Input Box -->
+      <div class="relative">
+        <input
+          id="expr-input"
+          type="text"
+          value="Q = (A AND B) OR NOT C"
+          placeholder="e.g. Q = (A AND B) OR NOT C"
+          spellcheck="false"
+          autocomplete="off"
+          class="w-full font-mono-code text-base sm:text-lg bg-slate-50 border-2 border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-4 py-3 pr-24 text-slate-900 outline-none transition"
+        />
+        <button id="btn-clear" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-200/70 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+          Clear
+        </button>
+      </div>
+
+      <!-- Quick-Insert Toolbar -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-slate-500 mr-1">Insert:</span>
+          <!-- Variables -->
+          <button data-insert="A" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">A</button>
+          <button data-insert="B" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">B</button>
+          <button data-insert="C" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">C</button>
+          <button data-insert="D" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">D</button>
+          <span class="text-slate-300 mx-0.5">|</span>
+          <!-- Operators -->
+          <button data-insert=" AND " class="ins-btn font-mono-code text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1.5 rounded-md cursor-pointer">AND (·)</button>
+          <button data-insert=" OR " class="ins-btn font-mono-code text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-2.5 py-1.5 rounded-md cursor-pointer">OR (+)</button>
+          <button data-insert="NOT " class="ins-btn font-mono-code text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-2.5 py-1.5 rounded-md cursor-pointer">NOT (‾)</button>
+          <button data-insert=" XOR " class="ins-btn font-mono-code text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-2.5 py-1.5 rounded-md cursor-pointer">XOR (⊕)</button>
+          <span class="text-slate-300 mx-0.5">|</span>
+          <button data-insert="(" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">(</button>
+          <button data-insert=")" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">)</button>
+        </div>
+
+        <div class="text-xs text-slate-500">
+          Precedence: <span class="font-medium text-slate-700">Brackets &gt; NOT &gt; AND &gt; XOR &gt; OR</span>
+        </div>
+      </div>
+
+      <!-- Error Banner (Hidden when valid) -->
+      <div id="error-banner" class="hidden mt-3 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2">
+        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <span id="error-message">Syntax error in expression.</span>
+      </div>
+    </section>
+
+    <!-- Main Synchronized Output Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+
+      <!-- Left Column (7 cols on lg): Boolean Notation + Logic Gate Diagram -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Panel A: Proper Boolean Algebra Notation -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded">1</span>
+              <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Boolean Algebra Notation</h2>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+              <span><strong class="text-slate-700">·</strong> AND</span>
+              <span><strong class="text-slate-700">+</strong> OR</span>
+              <span><strong class="text-slate-700">⊕</strong> XOR</span>
+              <span><span class="border-t-2 border-slate-700 font-bold text-slate-700 px-0.5">A</span> NOT</span>
+            </div>
+          </div>
+
+          <div class="min-h-[84px] flex items-center justify-center bg-slate-50/70 rounded-lg border border-slate-200/80 px-4 py-3 overflow-x-auto">
+            <div id="notation-output" class="bool-math select-all">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel B: IEEE / ANSI Logic Gate Diagram -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded">2</span>
+              <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Logic Gate Circuit Diagram</h2>
+            </div>
+
+            <!-- Export / Copy SVG Controls -->
+            <div class="flex items-center gap-2">
+              <span id="copy-toast" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
+                SVG Copied!
+              </span>
+              <button id="btn-copy-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer" title="Copy raw SVG code to clipboard">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                Copy SVG
+              </button>
+              <button id="btn-download-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition cursor-pointer" title="Download SVG file for worksheets or slides">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export SVG
+              </button>
+            </div>
+          </div>
+
+          <!-- Responsive SVG Container -->
+          <div id="circuit-container" class="flex-1 min-h-[300px] schematic-grid rounded-lg border border-slate-200 flex items-center justify-center p-3 overflow-auto">
+            <!-- SVG injected here -->
+          </div>
+
+          <!-- Gate Legend Footer -->
+          <div class="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-6 h-4" viewBox="0 0 36 24"><path d="M4 3h12a9 9 0 0 1 0 18H4V3z" fill="#eff6ff" stroke="#1e293b" stroke-width="2"/></svg>
+                AND
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-6 h-4" viewBox="0 0 36 24"><path d="M4 3c8 0 16 2 22 9-6 7-14 9-22 9 4-6 4-12 0-18z" fill="#ecfdf5" stroke="#1e293b" stroke-width="2"/></svg>
+                OR
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-6 h-4" viewBox="0 0 36 24"><polygon points="5,3 5,21 23,12" fill="#fff1f2" stroke="#1e293b" stroke-width="2"/><circle cx="26.5" cy="12" r="3" fill="#fff" stroke="#1e293b" stroke-width="2"/></svg>
+                NOT
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-6 h-4" viewBox="0 0 36 24"><path d="M2 3c4 6 4 12 0 18M7 3c8 0 16 2 22 9-6 7-14 9-22 9 4-6 4-12 0-18z" fill="#faf5ff" stroke="#1e293b" stroke-width="2"/></svg>
+                XOR
+              </span>
+            </div>
+            <span>Inputs share vertical bus rails on the left</span>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column (5 cols on lg): Interactive Truth Table -->
+      <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded">3</span>
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Truth Table</h2>
+          </div>
+
+          <!-- Truth Table Mode Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none">
+              <input id="chk-intermediate" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              <span>Intermediate steps</span>
+            </label>
+
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 cursor-pointer select-none">
+              <input id="chk-practice" type="checkbox" class="rounded text-amber-600 focus:ring-amber-500 cursor-pointer" />
+              <span>Practice Mode</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Practice Mode Toolbar (Shown only when Practice Mode is active) -->
+        <div id="practice-bar" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-amber-900">
+            <strong>Student Self-Check:</strong> Click output cells (<span class="font-mono-code font-bold">?</span>) to toggle <span class="font-mono-code font-bold">0</span> / <span class="font-mono-code font-bold">1</span>.
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="practice-score" class="text-xs font-bold text-slate-700"></span>
+            <button id="btn-reset-practice" class="text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md cursor-pointer">
+              Reset
+            </button>
+            <button id="btn-check-answers" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-md shadow-sm cursor-pointer">
+              Check Answers
+            </button>
+          </div>
+        </div>
+
+        <!-- Truth Table Wrapper -->
+        <div class="flex-1 overflow-auto rounded-lg border border-slate-200">
+          <table id="truth-table" class="w-full text-center border-collapse text-sm">
+            <!-- Generated via JS -->
+          </table>
+        </div>
+
+        <!-- Truth Table Footer Info -->
+        <div id="table-summary" class="mt-3 text-xs text-slate-500 flex items-center justify-between">
+          <span>Rows: 8 (3 inputs)</span>
+          <span>Binary count order (000 → 111)</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * GCSE COMPUTER SCIENCE BOOLEAN LOGIC & GATE WORKBENCH
+     * Architecture:
+     *  1. Lexer & Recursive-Descent Parser -> Builds AST with Precedence:
+     *     Parentheses > NOT > AND > XOR > OR
+     *  2. AST Normalizer & Sub-expression Collector -> Deduplicates shared subtrees
+     *     for both intermediate Truth Table columns and shared gate wiring.
+     *  3. Proper Boolean Algebra Renderer -> Generates nested CSS overbars & dots.
+     *  4. IEEE Logic Gate SVG Schematic Engine -> Layered DAG layout with shared
+     *     left-hand vertical input bus rails, junction dots, and orthogonal wires.
+     *  5. Interactive Truth Table Engine -> Full 2^n table with intermediate
+     *     scaffolding columns and self-marking Practice Mode.
+     * ============================================================================
+     */
+
+    // --- DOM Elements ---
+    const exprInput = document.getElementById('expr-input');
+    const errorBanner = document.getElementById('error-banner');
+    const errorMessage = document.getElementById('error-message');
+    const notationOutput = document.getElementById('notation-output');
+    const circuitContainer = document.getElementById('circuit-container');
+    const truthTable = document.getElementById('truth-table');
+    const tableSummary = document.getElementById('table-summary');
+    const chkIntermediate = document.getElementById('chk-intermediate');
+    const chkPractice = document.getElementById('chk-practice');
+    const practiceBar = document.getElementById('practice-bar');
+    const practiceScore = document.getElementById('practice-score');
+    const copyToast = document.getElementById('copy-toast');
+
+    // --- Application State ---
+    let currentState = {
+      outputName: 'Q',
+      ast: null,
+      variables: [],
+      subExpressions: [], // Ordered bottom-up list of unique non-leaf AST nodes
+      practiceGuesses: {}, // Map of rowIndex -> null | 0 | 1
+      practiceChecked: false,
+      lastGeneratedSvg: ''
+    };
+
+    // ============================================================================
+    // 1. LEXER & RECURSIVE-DESCENT PARSER
+    // ============================================================================
+
+    /**
+     * Tokenizes a raw Boolean expression string into structured tokens.
+     * Supports optional assignment prefix like "Q = ..." or "Y = ...".
+     */
+    function tokenize(rawInput) {
+      let input = rawInput.trim();
+      if (!input) {
+        throw new Error('Please enter a Boolean expression (e.g. Q = A AND B).');
+      }
+
+      let outputName = 'Q';
+      // Check for optional assignment prefix (e.g. "Q = ...", "OUT = ...")
+      const eqIndex = input.indexOf('=');
+      if (eqIndex !== -1) {
+        const lhs = input.slice(0, eqIndex).trim();
+        const rhs = input.slice(eqIndex + 1).trim();
+        if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(lhs)) {
+          throw new Error('Left-hand side of "=" must be a valid output label (e.g. Q or Y).');
+        }
+        if (!rhs) {
+          throw new Error('Expression missing after "=".');
+        }
+        outputName = lhs.toUpperCase();
+        input = rhs;
+      }
+
+      const tokens = [];
+      let i = 0;
+
+      while (i < input.length) {
+        const ch = input[i];
+
+        // Skip whitespace
+        if (/\s/.test(ch)) {
+          i++;
+          continue;
+        }
+
+        // Parentheses
+        if (ch === '(') {
+          tokens.push({ type: 'LPAREN', value: '(' });
+          i++;
+          continue;
+        }
+        if (ch === ')') {
+          tokens.push({ type: 'RPAREN', value: ')' });
+          i++;
+          continue;
+        }
+
+        // Single-character symbol operators
+        if (ch === '.' || ch === '*' || ch === '·' || ch === '∧') {
+          tokens.push({ type: 'AND', value: 'AND' });
+          i++;
+          continue;
+        }
+        if (ch === '+' || ch === '∨') {
+          tokens.push({ type: 'OR', value: 'OR' });
+          i++;
+          continue;
+        }
+        if (ch === '!' || ch === '~' || ch === '¬') {
+          tokens.push({ type: 'NOT', value: 'NOT' });
+          i++;
+          continue;
+        }
+        if (ch === '^' || ch === '⊕') {
+          tokens.push({ type: 'XOR', value: 'XOR' });
+          i++;
+          continue;
+        }
+
+        // Alphabetic words: Keywords (AND, OR, NOT, XOR) or single-letter variables
+        if (/[A-Za-z]/.test(ch)) {
+          let word = '';
+          while (i < input.length && /[A-Za-z]/.test(input[i])) {
+            word += input[i];
+            i++;
+          }
+          const upper = word.toUpperCase();
+          if (upper === 'AND' || upper === 'OR' || upper === 'NOT' || upper === 'XOR') {
+            tokens.push({ type: upper, value: upper });
+          } else if (word.length === 1) {
+            tokens.push({ type: 'VAR', value: upper });
+          } else {
+            throw new Error(`Unknown keyword "${word}". Use single-letter variables (A, B, C, D) and operators (AND, OR, NOT, XOR).`);
+          }
+          continue;
+        }
+
+        throw new Error(`Unexpected character "${ch}" in expression.`);
+      }
+
+      if (tokens.length === 0) {
+        throw new Error('Please enter a Boolean expression.');
+      }
+
+      return { outputName, tokens };
+    }
+
+    /**
+     * Parses tokens into an Abstract Syntax Tree (AST).
+     * Grammar (lowest to highest precedence):
+     *   Expr     -> OrExpr
+     *   OrExpr   -> XorExpr ( 'OR' XorExpr )*
+     *   XorExpr  -> AndExpr ( 'XOR' AndExpr )*
+     *   AndExpr  -> NotExpr ( 'AND' NotExpr )*
+     *   NotExpr  -> 'NOT' NotExpr | Primary
+     *   Primary  -> 'VAR' | '(' OrExpr ')'
+     */
+    function parseExpression(rawInput) {
+      const { outputName, tokens } = tokenize(rawInput);
+      let pos = 0;
+
+      function peek() {
+        return tokens[pos] || null;
+      }
+
+      function consume(expectedType) {
+        const tok = tokens[pos];
+        if (!tok) {
+          throw new Error('Unexpected end of expression.');
+        }
+        if (expectedType && tok.type !== expectedType) {
+          throw new Error(`Expected ${expectedType} but found "${tok.value}".`);
+        }
+        pos++;
+        return tok;
+      }
+
+      function parseOr() {
+        let node = parseXor();
+        while (peek() && peek().type === 'OR') {
+          consume('OR');
+          const right = parseXor();
+          node = { type: 'OR', left: node, right };
+        }
+        return node;
+      }
+
+      function parseXor() {
+        let node = parseAnd();
+        while (peek() && peek().type === 'XOR') {
+          consume('XOR');
+          const right = parseAnd();
+          node = { type: 'XOR', left: node, right };
+        }
+        return node;
+      }
+
+      function parseAnd() {
+        let node = parseNot();
+        while (peek() && peek().type === 'AND') {
+          consume('AND');
+          const right = parseNot();
+          node = { type: 'AND', left: node, right };
+        }
+        return node;
+      }
+
+      function parseNot() {
+        if (peek() && peek().type === 'NOT') {
+          consume('NOT');
+          const operand = parseNot();
+          return { type: 'NOT', operand };
+        }
+        return parsePrimary();
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) {
+          throw new Error('Incomplete expression: expected a variable (A, B, C...) or "(" at the end.');
+        }
+        if (tok.type === 'VAR') {
+          consume('VAR');
+          return { type: 'VAR', name: tok.value };
+        }
+        if (tok.type === 'LPAREN') {
+          consume('LPAREN');
+          if (peek() && peek().type === 'RPAREN') {
+            throw new Error('Empty parentheses "()" are not allowed.');
+          }
+          const inner = parseOr();
+          if (!peek() || peek().type !== 'RPAREN') {
+            throw new Error('Missing closing parenthesis ")".');
+          }
+          consume('RPAREN');
+          return inner;
+        }
+        throw new Error(`Unexpected "${tok.value}". Expected a variable or "(".`);
+      }
+
+      const ast = parseOr();
+
+      if (pos < tokens.length) {
+        const leftover = tokens[pos];
+        if (leftover.type === 'RPAREN') {
+          throw new Error('Extra closing parenthesis ")" with no matching "(".');
+        }
+        throw new Error(`Unexpected "${leftover.value}" — did you miss an operator (AND, OR, XOR)?`);
+      }
+
+      return { outputName, ast };
+    }
+
+    // ============================================================================
+    // 2. AST ANALYSIS, CANONICAL KEYS & EVALUATION
+    // ============================================================================
+
+    /**
+     * Generates a canonical string key for any AST subtree so identical
+     * sub-expressions can be deduplicated in truth tables and gate diagrams.
+     */
+    function getCanonicalKey(node) {
+      if (node.type === 'VAR') return `VAR:${node.name}`;
+      if (node.type === 'NOT') return `NOT(${getCanonicalKey(node.operand)})`;
+      return `${node.type}(${getCanonicalKey(node.left)},${getCanonicalKey(node.right)})`;
+    }
+
+    /**
+     * Extracts sorted unique variables and ordered bottom-up sub-expressions.
+     */
+    function analyzeAst(ast) {
+      const varSet = new Set();
+      const subExprMap = new Map();
+
+      function walk(node) {
+        if (node.type === 'VAR') {
+          varSet.add(node.name);
+          return;
+        }
+        if (node.type === 'NOT') {
+          walk(node.operand);
+        } else {
+          walk(node.left);
+          walk(node.right);
+        }
+        const key = getCanonicalKey(node);
+        if (!subExprMap.has(key)) {
+          subExprMap.set(key, node);
+        }
+      }
+
+      walk(ast);
+
+      const variables = Array.from(varSet).sort();
+      const allSubExprs = Array.from(subExprMap.values());
+      // Intermediate sub-expressions exclude the root node itself
+      const intermediateExprs = allSubExprs.slice(0, -1);
+
+      return { variables, intermediateExprs };
+    }
+
+    /**
+     * Evaluates an AST node given a variable truth assignment map { A: 0|1, ... }.
+     */
+    function evaluateAst(node, env) {
+      switch (node.type) {
+        case 'VAR':
+          return env[node.name];
+        case 'NOT':
+          return evaluateAst(node.operand, env) === 1 ? 0 : 1;
+        case 'AND':
+          return (evaluateAst(node.left, env) & evaluateAst(node.right, env));
+        case 'OR':
+          return (evaluateAst(node.left, env) | evaluateAst(node.right, env));
+        case 'XOR':
+          return (evaluateAst(node.left, env) ^ evaluateAst(node.right, env));
+        default:
+          return 0;
+      }
+    }
+
+    // ============================================================================
+    // 3. PROPER BOOLEAN ALGEBRA NOTATION RENDERER (CSS OVERBARS & SYMBOLS)
+    // ============================================================================
+
+    const PRECEDENCE = {
+      OR: 1,
+      XOR: 2,
+      AND: 3,
+      NOT: 4,
+      VAR: 5
+    };
+
+    /**
+     * Recursively builds HTML string with continuous CSS overbars for NOT,
+     * middle dots (·) for AND, plus (+) for OR, and circled plus (⊕) for XOR.
+     */
+    function renderBooleanHtml(node, parentPrec = 0, underOverbar = false) {
+      if (node.type === 'VAR') {
+        return `<span class="bool-var">${node.name}</span>`;
+      }
+
+      if (node.type === 'NOT') {
+        // Inside a continuous overbar, outer parentheses around the negated group
+        // are redundant (e.g., overbar spanning A + B clearly groups A + B).
+        const innerHtml = renderBooleanHtml(node.operand, 0, true);
+        return `<span class="bool-not">${innerHtml}</span>`;
+      }
+
+      const myPrec = PRECEDENCE[node.type];
+      const opSymbol = node.type === 'AND' ? '·' : node.type === 'OR' ? '+' : '⊕';
+
+      const leftHtml = renderBooleanHtml(node.left, myPrec, false);
+      // Right-associative parens check if needed
+      const rightHtml = renderBooleanHtml(node.right, myPrec + 1, false);
+
+      const combined = `${leftHtml}<span class="bool-op">${opSymbol}</span>${rightHtml}`;
+
+      // Add parentheses if this binary operator has lower precedence than its parent
+      // (unless it is directly beneath a continuous overbar which already acts as a grouping vinculum)
+      if (!underOverbar && myPrec < parentPrec) {
+        return `<span class="bool-op">(</span>${combined}<span class="bool-op">)</span>`;
+      }
+
+      return combined;
+    }
+
+    function updateNotationPanel(outputName, ast) {
+      const exprHtml = renderBooleanHtml(ast, 0, false);
+      notationOutput.innerHTML = `<span class="bool-var">${outputName}</span><span class="bool-op">=</span>${exprHtml}`;
+    }
+
+    // ============================================================================
+    // 4. IEEE / ANSI LOGIC GATE SCHEMATIC ENGINE (CUSTOM SVG LAYOUT)
+    // ============================================================================
+
+    /**
+     * Converts AST into a layered DAG of gates and shared input rails, computes
+     * orthogonal wire routing with junction dots, and generates clean SVG markup.
+     */
+    function renderCircuitSvg(outputName, ast, variables) {
+      // 1. Collect all gate nodes (bottom-up) and assign depth levels
+      const gateNodes = []; // { id, type, inputs: [ref], level, x, y }
+      const nodeMap = new Map(); // canonicalKey -> ref { kind: 'INPUT'|'GATE', name?, gateIndex? }
+
+      function buildDag(node) {
+        if (node.type === 'VAR') {
+          return { kind: 'INPUT', name: node.name, level: 0 };
+        }
+
+        // Reuse existing gate if identical sub-expression already exists
+        const key = getCanonicalKey(node);
+        if (nodeMap.has(key)) {
+          return nodeMap.get(key);
+        }
+
+        let inputs = [];
+        let maxChildLevel = 0;
+
+        if (node.type === 'NOT') {
+          const childRef = buildDag(node.operand);
+          inputs = [childRef];
+          maxChildLevel = childRef.level;
+        } else {
+          const leftRef = buildDag(node.left);
+          const rightRef = buildDag(node.right);
+          inputs = [leftRef, rightRef];
+          maxChildLevel = Math.max(leftRef.level, rightRef.level);
+        }
+
+        const level = maxChildLevel + 1;
+        const gateObj = {
+          id: `G${gateNodes.length}`,
+          type: node.type,
+          inputs,
+          level,
+          x: 0,
+          y: 0
+        };
+        const gateIndex = gateNodes.length;
+        gateNodes.push(gateObj);
+
+        const ref = { kind: 'GATE', gateIndex, level };
+        nodeMap.set(key, ref);
+        return ref;
+      }
+
+      const rootRef = buildDag(ast);
+
+      // 2. Layout Geometry Constants
+      const GATE_W = 64;
+      const GATE_H = 44;
+      const LEFT_MARGIN = 48;
+      const BUS_START_X = 82;
+      const BUS_SPACING = 22;
+      const LEVEL_GAP_X = 128;
+      const ROW_GAP_Y = 74;
+      const TOP_MARGIN = 42;
+      const BOTTOM_MARGIN = 42;
+      const RIGHT_MARGIN = 78;
+
+      const numVars = variables.length;
+      const busAreaWidth = Math.max(1, numVars) * BUS_SPACING;
+      const firstGateColX = BUS_START_X + busAreaWidth + 32;
+
+      // Group gates by column level (1 .. maxLevel)
+      const maxLevel = gateNodes.reduce((m, g) => Math.max(m, g.level), 0);
+      const columns = Array.from({ length: maxLevel + 1 }, () => []);
+      gateNodes.forEach(g => columns[g.level].push(g));
+
+      // Sort gates within each column by average Y of their inputs to minimize wire crossings
+      const varYMap = {};
+      const maxRows = Math.max(numVars, ...columns.map(c => c.length), 1);
+      const canvasHeight = TOP_MARGIN + (maxRows - 1) * ROW_GAP_Y + BOTTOM_MARGIN;
+
+      // Vertically center the input labels along the left edge
+      const totalVarHeight = (numVars - 1) * ROW_GAP_Y;
+      const varStartY = (canvasHeight - totalVarHeight) / 2;
+      variables.forEach((v, idx) => {
+        varYMap[v] = varStartY + idx * ROW_GAP_Y;
+      });
+
+      // Position gates level by level
+      for (let lvl = 1; lvl <= maxLevel; lvl++) {
+        const col = columns[lvl];
+
+        // Compute desired Y for each gate based on its inputs' Y coordinates
+        col.forEach(gate => {
+          const inputYs = gate.inputs.map(inp =>
+            inp.kind === 'INPUT' ? varYMap[inp.name] : gateNodes[inp.gateIndex].y
+          );
+          gate.desiredY = inputYs.reduce((a, b) => a + b, 0) / inputYs.length;
+        });
+
+        // Sort by desiredY so wires stay untangled
+        col.sort((a, b) => a.desiredY - b.desiredY);
+
+        // Space gates vertically while honoring desiredY and minimum ROW_GAP_Y
+        const colTotalH = (col.length - 1) * ROW_GAP_Y;
+        let startY = (canvasHeight - colTotalH) / 2;
+
+        // If single gate in column, align directly with its desiredY
+        if (col.length === 1) {
+          startY = Math.max(TOP_MARGIN, Math.min(canvasHeight - BOTTOM_MARGIN, col[0].desiredY));
+        }
+
+        col.forEach((gate, idx) => {
+          gate.x = firstGateColX + (lvl - 1) * LEVEL_GAP_X;
+          gate.y = startY + idx * ROW_GAP_Y;
+        });
+      }
+
+      // Handle edge case where expression is just a single variable (e.g. "Q = A")
+      const finalOutputX = maxLevel === 0
+        ? firstGateColX + 60
+        : firstGateColX + (maxLevel - 1) * LEVEL_GAP_X + GATE_W + 64;
+      const canvasWidth = finalOutputX + RIGHT_MARGIN;
+
+      // 3. Build SVG Elements
+      const svgParts = [];
+      const wirePaths = [];
+      const junctionDots = [];
+
+      // Assign each input variable its own vertical bus X coordinate
+      const varBusX = {};
+      variables.forEach((v, idx) => {
+        varBusX[v] = BUS_START_X + idx * BUS_SPACING;
+      });
+
+      // Track tap points on each vertical input bus to draw clean vertical rail & junction dots
+      const busTaps = {}; // varName -> [y1, y2, ...]
+      variables.forEach(v => {
+        busTaps[v] = [varYMap[v]];
+      });
+
+      // Helper to get input pin coordinates of a gate
+      function getGateInputPin(gate, pinIndex) {
+        if (gate.type === 'NOT') {
+          return { x: gate.x, y: gate.y };
+        }
+        // Binary gates (AND, OR, XOR) have top pin (-11) and bottom pin (+11)
+        const offsetY = pinIndex === 0 ? -11 : 11;
+        // Slight inset for OR/XOR curved back edge so wire touches symbol cleanly
+        const insetX = (gate.type === 'OR' || gate.type === 'XOR') ? 5 : 0;
+        return { x: gate.x + insetX, y: gate.y + offsetY };
+      }
+
+      // Helper to get output pin coordinates of a gate
+      function getGateOutputPin(gate) {
+        if (gate.type === 'NOT') {
+          return { x: gate.x + 56, y: gate.y };
+        }
+        return { x: gate.x + GATE_W, y: gate.y };
+      }
+
+      // Route wires into every gate
+      gateNodes.forEach((gate, gIdx) => {
+        gate.inputs.forEach((inp, pinIdx) => {
+          const dst = getGateInputPin(gate, pinIdx);
+
+          if (inp.kind === 'INPUT') {
+            const busX = varBusX[inp.name];
+            busTaps[inp.name].push(dst.y);
+            // Horizontal tap from vertical input bus to gate input pin
+            wirePaths.push(`M ${busX} ${dst.y} L ${dst.x} ${dst.y}`);
+          } else {
+            const srcGate = gateNodes[inp.gateIndex];
+            const src = getGateOutputPin(srcGate);
+            // Orthogonal Manhattan routing between gate columns
+            // Stagger elbow X slightly by pinIdx/gateIndex to avoid overlapping vertical segments
+            const midX = src.x + 22 + ((gIdx % 3) * 7) + (pinIdx * 5);
+            wirePaths.push(`M ${src.x} ${src.y} L ${midX} ${src.y} L ${midX} ${dst.y} L ${dst.x} ${dst.y}`);
+          }
+        });
+      });
+
+      // Draw input labels, horizontal feed wires, vertical bus rails, and junction dots
+      variables.forEach(v => {
+        const y0 = varYMap[v];
+        const bx = varBusX[v];
+        const taps = busTaps[v];
+        const minY = Math.min(...taps);
+        const maxY = Math.max(...taps);
+
+        // Input pin badge & label on far left
+        svgParts.push(`
+          <g class="input-pin">
+            <rect x="12" y="${y0 - 14}" width="32" height="28" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
+            <text x="28" y="${y0 + 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="#0f172a">${v}</text>
+            <line x1="44" y1="${y0}" x2="${bx}" y2="${y0}" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        `);
+
+        // Vertical bus rail if the input branches up or down
+        if (maxY > minY) {
+          wirePaths.push(`M ${bx} ${minY} L ${bx} ${maxY}`);
+        }
+
+        // Draw junction dots where taps branch off the vertical rail
+        // (Only if there are multiple distinct Y points or a T-junction)
+        const uniqueYs = Array.from(new Set(taps));
+        if (uniqueYs.length > 1) {
+          uniqueYs.forEach(ty => {
+            // If this Y is strictly between minY and maxY, OR if it's the entry point y0
+            // when the bus goes both up and down, or multiple gates tap at the same Y
+            const tapCountAtY = taps.filter(y => y === ty).length;
+            const isMiddleJunction = ty > minY && ty < maxY;
+            if (isMiddleJunction || tapCountAtY > 1) {
+              junctionDots.push({ x: bx, y: ty });
+            }
+          });
+        }
+      });
+
+      // Route final output wire to output label
+      let outY = canvasHeight / 2;
+      if (rootRef.kind === 'INPUT') {
+        const bx = varBusX[rootRef.name];
+        outY = varYMap[rootRef.name];
+        wirePaths.push(`M ${bx} ${outY} L ${finalOutputX} ${outY}`);
+      } else {
+        const lastGate = gateNodes[rootRef.gateIndex];
+        const src = getGateOutputPin(lastGate);
+        outY = src.y;
+        wirePaths.push(`M ${src.x} ${src.y} L ${finalOutputX} ${outY}`);
+      }
+
+      // Render all orthogonal wires
+      wirePaths.forEach(d => {
+        svgParts.push(`<path d="${d}" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+      });
+
+      // Render junction dots
+      junctionDots.forEach(pt => {
+        svgParts.push(`<circle cx="${pt.x}" cy="${pt.y}" r="3.8" fill="#0f172a"/>`);
+      });
+
+      // Render authentic IEEE Logic Gate symbols
+      gateNodes.forEach(gate => {
+        const { x, y, type } = gate;
+        const top = y - GATE_H / 2;
+
+        if (type === 'AND') {
+          // IEEE D-shaped AND gate
+          svgParts.push(`
+            <g class="gate-and">
+              <path d="M ${x} ${top} L ${x + 32} ${top} A 22 22 0 0 1 ${x + 32} ${top + GATE_H} L ${x} ${top + GATE_H} Z"
+                    fill="#eff6ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+              <text x="${x + 25}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#1e3a8a">AND</text>
+            </g>
+          `);
+        } else if (type === 'OR') {
+          // IEEE curved OR gate
+          svgParts.push(`
+            <g class="gate-or">
+              <path d="M ${x} ${top} C ${x + 22} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 22} ${top + GATE_H}, ${x} ${top + GATE_H} C ${x + 11} ${y + 10}, ${x + 11} ${y - 10}, ${x} ${top} Z"
+                    fill="#ecfdf5" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+              <text x="${x + 29}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065f46">OR</text>
+            </g>
+          `);
+        } else if (type === 'XOR') {
+          // IEEE XOR gate with double curved input arc
+          svgParts.push(`
+            <g class="gate-xor">
+              <path d="M ${x - 6} ${top} C ${x + 5} ${y - 10}, ${x + 5} ${y + 10}, ${x - 6} ${top + GATE_H}"
+                    fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M ${x + 1} ${top} C ${x + 23} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 23} ${top + GATE_H}, ${x + 1} ${top + GATE_H} C ${x + 12} ${y + 10}, ${x + 12} ${y - 10}, ${x + 1} ${top} Z"
+                    fill="#faf5ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+              <text x="${x + 30}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#581c87">XOR</text>
+            </g>
+          `);
+        } else if (type === 'NOT') {
+          // IEEE Triangle + Inversion Bubble NOT gate
+          svgParts.push(`
+            <g class="gate-not">
+              <polygon points="${x},${top + 4} ${x},${top + GATE_H - 4} ${x + 46},${y}"
+                       fill="#fff1f2" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="${x + 51}" cy="${y}" r="5" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+              <text x="${x + 16}" y="${y + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="#881337">NOT</text>
+            </g>
+          `);
+        }
+      });
+
+      // Output badge on far right
+      svgParts.push(`
+        <g class="output-pin">
+          <rect x="${finalOutputX}" y="${outY - 15}" width="42" height="30" rx="6" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+          <text x="${finalOutputX + 21}" y="${outY + 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="#312e81">${outputName}</text>
+        </g>
+      `);
+
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="100%" style="max-width: ${Math.max(canvasWidth, 420)}px; height: auto;">
+        ${svgParts.join('\n')}
+      </svg>`;
+
+      currentState.lastGeneratedSvg = svgMarkup;
+      circuitContainer.innerHTML = svgMarkup;
+    }
+
+    // ============================================================================
+    // 5. INTERACTIVE TRUTH TABLE ENGINE (WITH INTERMEDIATE & PRACTICE MODES)
+    // ============================================================================
+
+    function renderTruthTable() {
+      const { outputName, ast, variables, subExpressions } = currentState;
+      if (!ast) return;
+
+      const showIntermediate = chkIntermediate.checked;
+      const practiceMode = chkPractice.checked;
+      const numVars = variables.length;
+      const numRows = Math.pow(2, numVars);
+
+      // Guardrail for massive expressions (> 5 variables -> > 32 rows)
+      if (numVars > 5) {
+        truthTable.innerHTML = `
+          <tbody>
+            <tr>
+              <td class="p-6 text-slate-600">
+                Expression has <strong>${numVars} variables</strong> (${numRows} rows). Please use 1 to 4 variables (standard for GCSE Computer Science) to display the truth table.
+              </td>
+            </tr>
+          </tbody>
+        `;
+        tableSummary.innerHTML = `<span>${numVars} variables (${numRows} rows)</span>`;
+        return;
+      }
+
+      // Build Table Header
+      let theadHtml = '<thead class="bg-slate-800 text-white text-xs uppercase tracking-wider sticky top-0 z-10"><tr>';
+
+      // Input Variable Columns
+      variables.forEach(v => {
+        theadHtml += `<th class="py-2.5 px-3 font-mono-code font-bold border-r border-slate-700 bg-slate-800">${v}</th>`;
+      });
+
+      // Intermediate Sub-Expression Columns (if enabled and not in Practice Mode)
+      if (showIntermediate && subExpressions.length > 0) {
+        subExpressions.forEach(subNode => {
+          const miniHtml = renderBooleanHtml(subNode, 0, false);
+          theadHtml += `<th class="py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
+            <span class="inline-flex items-baseline" style="font-family: 'Times New Roman', serif; font-size: 0.95rem;">${miniHtml}</span>
+          </th>`;
+        });
+      }
+
+      // Final Output Column
+      theadHtml += `<th class="py-2.5 px-3 font-mono-code font-bold bg-indigo-900 text-indigo-100">${outputName}</th>`;
+      theadHtml += '</tr></thead>';
+
+      // Build Table Body (0..2^n - 1 in standard binary order)
+      let tbodyHtml = '<tbody class="divide-y divide-slate-200 font-mono-code text-sm">';
+
+      for (let r = 0; r < numRows; r++) {
+        const env = {};
+        variables.forEach((v, idx) => {
+          const bit = (r >> (numVars - 1 - idx)) & 1;
+          env[v] = bit;
+        });
+
+        const rowBg = r % 2 === 0 ? 'bg-white' : 'bg-slate-50/80';
+        tbodyHtml += `<tr class="${rowBg} hover:bg-indigo-50/40 transition-colors">`;
+
+        // Input bits
+        variables.forEach(v => {
+          const bit = env[v];
+          const bitColor = bit === 1 ? 'text-slate-900 font-semibold' : 'text-slate-400';
+          tbodyHtml += `<td class="py-2 px-3 border-r border-slate-200 ${bitColor}">${bit}</td>`;
+        });
+
+        // Intermediate columns
+        if (showIntermediate && subExpressions.length > 0) {
+          subExpressions.forEach(subNode => {
+            const val = evaluateAst(subNode, env);
+            const valStyle = practiceMode
+              ? 'text-slate-300 select-none' // Dimmed in practice mode so pupils still calculate final output
+              : (val === 1 ? 'text-slate-700 font-medium' : 'text-slate-400');
+            tbodyHtml += `<td class="py-2 px-3 border-r border-slate-200 bg-slate-50/50 ${valStyle}">${practiceMode ? '•' : val}</td>`;
+          });
+        }
+
+        // Final Output Cell
+        const actualOutput = evaluateAst(ast, env);
+
+        if (!practiceMode) {
+          const outBadge = actualOutput === 1
+            ? 'bg-indigo-100 text-indigo-900 font-bold'
+            : 'text-slate-500 font-medium';
+          tbodyHtml += `<td class="py-2 px-3 ${outBadge}">${actualOutput}</td>`;
+        } else {
+          const guess = currentState.practiceGuesses[r];
+          const displayVal = guess === undefined || guess === null ? '?' : guess;
+          let cellClasses = 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer select-none';
+
+          if (currentState.practiceChecked) {
+            if (guess === actualOutput) {
+              cellClasses = 'bg-emerald-100 text-emerald-900 font-bold cursor-pointer select-none';
+            } else {
+              cellClasses = 'bg-rose-100 text-rose-900 font-bold cursor-pointer select-none';
+            }
+          } else if (guess === 1) {
+            cellClasses = 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold cursor-pointer select-none';
+          } else if (guess === 0) {
+            cellClasses = 'bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold cursor-pointer select-none';
+          }
+
+          tbodyHtml += `<td data-row="${r}" data-actual="${actualOutput}" class="practice-cell py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${displayVal}</td>`;
+        }
+
+        tbodyHtml += '</tr>';
+      }
+
+      tbodyHtml += '</tbody>';
+      truthTable.innerHTML = theadHtml + tbodyHtml;
+
+      // Update footer summary
+      const firstBits = '0'.repeat(Math.max(1, numVars));
+      const lastBits = '1'.repeat(Math.max(1, numVars));
+      tableSummary.innerHTML = `
+        <span>Rows: <strong>${numRows}</strong> (${numVars} input${numVars === 1 ? '' : 's'})</span>
+        <span>Order: ${firstBits} → ${lastBits}</span>
+      `;
+    }
+
+    // ============================================================================
+    // 6. MAIN CONTROLLER & EVENT LISTENERS
+    // ============================================================================
+
+    function processExpression() {
+      const raw = exprInput.value;
+
+      try {
+        const { outputName, ast } = parseExpression(raw);
+        const { variables, intermediateExprs } = analyzeAst(ast);
+
+        // Hide error banner
+        errorBanner.classList.add('hidden');
+        exprInput.classList.remove('border-rose-400', 'focus:border-rose-500');
+        exprInput.classList.add('border-slate-300', 'focus:border-indigo-600');
+
+        // Reset practice guesses when expression changes
+        currentState.outputName = outputName;
+        currentState.ast = ast;
+        currentState.variables = variables;
+        currentState.subExpressions = intermediateExprs;
+        currentState.practiceGuesses = {};
+        currentState.practiceChecked = false;
+        practiceScore.textContent = '';
+
+        // Update all 3 panels
+        updateNotationPanel(outputName, ast);
+        renderCircuitSvg(outputName, ast, variables);
+        renderTruthTable();
+      } catch (err) {
+        errorBanner.classList.remove('hidden');
+        errorMessage.textContent = err.message;
+        exprInput.classList.remove('border-slate-300', 'focus:border-indigo-600');
+        exprInput.classList.add('border-rose-400', 'focus:border-rose-500');
+      }
+    }
+
+    // Live input listener
+    exprInput.addEventListener('input', processExpression);
+
+    // Clear button
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      exprInput.value = '';
+      exprInput.focus();
+      processExpression();
+    });
+
+    // Preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        exprInput.value = btn.getAttribute('data-expr');
+        processExpression();
+      });
+    });
+
+    // Quick-insert buttons (inserts at cursor position)
+    document.querySelectorAll('.ins-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snippet = btn.getAttribute('data-insert');
+        const start = exprInput.selectionStart ?? exprInput.value.length;
+        const end = exprInput.selectionEnd ?? exprInput.value.length;
+        const currentVal = exprInput.value;
+
+        exprInput.value = currentVal.slice(0, start) + snippet + currentVal.slice(end);
+        const newCursor = start + snippet.length;
+        exprInput.focus();
+        exprInput.setSelectionRange(newCursor, newCursor);
+        processExpression();
+      });
+    });
+
+    // Random GCSE Expression Generator
+    const GCSE_RANDOM_POOL = [
+      'Q = NOT (A AND B)',
+      'Q = (A OR B) AND NOT C',
+      'Q = NOT A OR (B AND C)',
+      'Q = (A XOR B) AND C',
+      'Q = NOT (A OR B) AND C',
+      'Q = (A AND B) OR (B AND C)',
+      'Q = NOT A AND NOT B',
+      'Q = (A OR NOT B) AND (B OR C)',
+      'Y = (A XOR B) OR NOT C',
+      'Q = NOT ((A AND B) OR C)',
+      'Z = (A AND NOT C) OR (NOT A AND B)',
+      'Q = (A OR B) XOR (B AND C)'
+    ];
+    let lastRandomIdx = -1;
+
+    document.getElementById('btn-random').addEventListener('click', () => {
+      let idx = Math.floor(Math.random() * GCSE_RANDOM_POOL.length);
+      if (idx === lastRandomIdx) {
+        idx = (idx + 1) % GCSE_RANDOM_POOL.length;
+      }
+      lastRandomIdx = idx;
+      exprInput.value = GCSE_RANDOM_POOL[idx];
+      processExpression();
+    });
+
+    // Truth Table Toggles
+    chkIntermediate.addEventListener('change', renderTruthTable);
+
+    chkPractice.addEventListener('change', () => {
+      const isPractice = chkPractice.checked;
+      practiceBar.classList.toggle('hidden', !isPractice);
+      currentState.practiceGuesses = {};
+      currentState.practiceChecked = false;
+      practiceScore.textContent = '';
+      renderTruthTable();
+    });
+
+    // Delegate clicks on Practice Mode output cells
+    truthTable.addEventListener('click', (e) => {
+      const cell = e.target.closest('.practice-cell');
+      if (!cell) return;
+
+      const rowIdx = Number(cell.getAttribute('data-row'));
+      const currentGuess = currentState.practiceGuesses[rowIdx];
+
+      // Cycle: undefined/? -> 0 -> 1 -> 0
+      const nextGuess = (currentGuess === undefined || currentGuess === null)
+        ? 0
+        : (currentGuess === 0 ? 1 : 0);
+
+      currentState.practiceGuesses[rowIdx] = nextGuess;
+      currentState.practiceChecked = false;
+      practiceScore.textContent = '';
+      renderTruthTable();
+    });
+
+    // Reset Practice Mode
+    document.getElementById('btn-reset-practice').addEventListener('click', () => {
+      currentState.practiceGuesses = {};
+      currentState.practiceChecked = false;
+      practiceScore.textContent = '';
+      renderTruthTable();
+    });
+
+    // Check Answers in Practice Mode
+    document.getElementById('btn-check-answers').addEventListener('click', () => {
+      if (!currentState.ast) return;
+      const numVars = currentState.variables.length;
+      const numRows = Math.pow(2, numVars);
+      let correctCount = 0;
+
+      for (let r = 0; r < numRows; r++) {
+        const env = {};
+        currentState.variables.forEach((v, idx) => {
+          env[v] = (r >> (numVars - 1 - idx)) & 1;
+        });
+        const actual = evaluateAst(currentState.ast, env);
+        if (currentState.practiceGuesses[r] === actual) {
+          correctCount++;
+        }
+      }
+
+      currentState.practiceChecked = true;
+      practiceScore.textContent = `Score: ${correctCount} / ${numRows}`;
+      practiceScore.className = correctCount === numRows
+        ? 'text-xs font-bold text-emerald-700'
+        : 'text-xs font-bold text-amber-800';
+
+      renderTruthTable();
+    });
+
+    // Copy SVG to Clipboard (using textarea fallback for iFrame safety)
+    document.getElementById('btn-copy-svg').addEventListener('click', () => {
+      if (!currentState.lastGeneratedSvg) return;
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = currentState.lastGeneratedSvg;
+      tempTextArea.style.position = 'fixed';
+      tempTextArea.style.opacity = '0';
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      try {
+        document.execCommand('copy');
+        copyToast.classList.remove('hidden');
+        setTimeout(() => copyToast.classList.add('hidden'), 2200);
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+      document.body.removeChild(tempTextArea);
+    });
+
+    // Export / Download SVG File
+    document.getElementById('btn-download-svg').addEventListener('click', () => {
+      if (!currentState.lastGeneratedSvg) return;
+      const blob = new Blob([currentState.lastGeneratedSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeName = (currentState.outputName || 'logic_circuit').toLowerCase();
+      link.href = url;
+      link.download = `${safeName}_gate_diagram.svg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', processExpression);
+  </script>
+</body>
+</html>
