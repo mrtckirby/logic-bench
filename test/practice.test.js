@@ -105,3 +105,28 @@ test('changing expressions resets all practice answers', () => {
   assert.equal(cell(table, 0, 0).value, '?');
   assert.equal(cell(table, 0, 'output').value, '?');
 });
+
+test('copying Boolean notation preserves operators and overbars as text', () => {
+  const { element } = createWorkbench();
+  const notation = element('notation-output');
+  const copied = {};
+  let prevented = false;
+
+  element('expr-input').value = 'Q = NOT (A AND B) OR (C XOR D)';
+  element('expr-input').dispatch('input');
+  notation.dispatch('copy', {
+    clipboardData: { setData: (type, value) => { copied[type] = value; } },
+    preventDefault: () => { prevented = true; }
+  });
+
+  assert.equal(copied['text/plain'], 'Q=A\u0305·\u0305B\u0305+C⊕D');
+  assert.equal(prevented, true);
+
+  element('expr-input').value = 'Q = NOT NOT A';
+  element('expr-input').dispatch('input');
+  notation.dispatch('copy', {
+    clipboardData: { setData: (type, value) => { copied[type] = value; } },
+    preventDefault() {}
+  });
+  assert.equal(copied['text/plain'], 'Q=A\u0305\u0305');
+});

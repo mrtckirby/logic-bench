@@ -287,6 +287,11 @@
     const errorBanner = document.getElementById('error-banner');
     const errorMessage = document.getElementById('error-message');
     const notationOutput = document.getElementById('notation-output');
+    let notationCopyText = '';
+    notationOutput.addEventListener('copy', event => {
+      event.clipboardData.setData('text/plain', notationCopyText);
+      event.preventDefault();
+    });
     const circuitContainer = document.getElementById('circuit-container');
     const truthTable = document.getElementById('truth-table');
     const tableSummary = document.getElementById('table-summary');
@@ -631,9 +636,32 @@
       return combined;
     }
 
+    function renderBooleanText(node, parentPrec = 0, underOverbar = false) {
+      if (node.type === 'VAR') {
+        return node.name;
+      }
+
+      if (node.type === 'NOT') {
+        return Array.from(renderBooleanText(node.operand, 0, true), character =>
+          character === '\u0305' ? character : `${character}\u0305`
+        ).join('');
+      }
+
+      const myPrec = PRECEDENCE[node.type];
+      const opSymbol = node.type === 'AND' ? '·' : node.type === 'OR' ? '+' : '⊕';
+      const combined = `${renderBooleanText(node.left, myPrec, false)}${opSymbol}${renderBooleanText(node.right, myPrec + 1, false)}`;
+
+      if (!underOverbar && myPrec < parentPrec) {
+        return `(${combined})`;
+      }
+
+      return combined;
+    }
+
     function updateNotationPanel(outputName, ast) {
       const exprHtml = renderBooleanHtml(ast, 0, false);
       notationOutput.innerHTML = `<span class="bool-var">${outputName}</span><span class="bool-op">=</span>${exprHtml}`;
+      notationCopyText = `${outputName}=${renderBooleanText(ast)}`;
     }
 
     // ============================================================================
