@@ -8,12 +8,16 @@ const canonicalKey = html.slice(
   html.indexOf('    function getCanonicalKey('),
   html.indexOf('    /**\n     * Extracts sorted unique variables')
 );
+const parser = html.slice(
+  html.indexOf('    function tokenize('),
+  html.indexOf('    // ============================================================================\n    // 2. AST ANALYSIS')
+);
 const circuitRenderer = html.slice(
   html.indexOf('    function renderCircuitSvg('),
   html.indexOf('    // ============================================================================\n    // 5. INTERACTIVE')
 );
 const context = { currentState: {}, circuitContainer: {} };
-vm.runInNewContext(`${canonicalKey}\n${circuitRenderer}`, context);
+vm.runInNewContext(`${parser}\n${canonicalKey}\n${circuitRenderer}`, context);
 
 const variable = name => ({ type: 'VAR', name });
 const and = { type: 'AND', left: variable('A'), right: variable('B') };
@@ -33,3 +37,109 @@ for (const [name, ast, variables] of [
     assert.match(svg, new RegExp(`<path d="M ${tipX} ${tipY} L `));
   });
 }
+
+function diagramGeometry(svg) {
+  const segments = [];
+  for (const match of svg.matchAll(/<path d="([^"]+)" data-net="([^"]+)"/g)) {
+    let point;
+    for (const command of match[1].matchAll(/([ML]) ([\d.]+) ([\d.]+)/g)) {
+      const next = { x: Number(command[2]), y: Number(command[3]) };
+      if (command[1] === 'L') segments.push({ net: match[2], from: point, to: next });
+      point = next;
+    }
+  }
+  const gates = [];
+  for (const match of svg.matchAll(/<g class="gate-(and|or|xor|not)">\s*<(?:path d="M |polygon points=")([\d.]+)[, ]([\d.]+)/g)) {
+    const type = match[1];
+    gates.push({
+      type,
+      x: Number(match[2]) + (type === 'xor' ? 6 : 0),
+      y: Number(match[3]) + (type === 'not' ? 18 : 22)
+    });
+  }
+  return { segments, gates };
+}
+
+for (const [expression, variables] of [
+  ['Q = ((A OR B) AND NOT (A AND B)) XOR C', ['A', 'B', 'C']],
+  ['Q = ((A AND B) OR (A AND B)) XOR (C AND D)', ['A', 'B', 'C', 'D']],
+  ['Q = A OR (B AND (C XOR NOT D))', ['A', 'B', 'C', 'D']],
+  ['Q = A AND A', ['A']]
+]) {
+  test(`routes distinct nets around gates: ${expression}`, () => {
+    const { ast, outputName } = context.parseExpression(expression);
+    context.renderCircuitSvg(outputName, ast, variables);
+    const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
+    assert.ok(gates.length > 0);
+    assert.ok(segments.length > 0);
+
+    for (const segment of segments) {
+      const { from, to } = segment;
+      assert.ok(from.x === to.x || from.y === to.y, 'wires are orthogonal');
+      for (const gate of gates) {
+        const x1 = gate.x + 8, x2 = gate.x + 53, y1 = gate.y - 21, y2 = gate.y + 21;
+        const crosses = from.y === to.y
+          ? from.y > y1 && from.y < y2 && Math.max(from.x, to.x) > x1 && Math.min(from.x, to.x) < x2
+          : from.x > x1 && from.x < x2 && Math.max(from.y, to.y) > y1 && Math.min(from.y, to.y) < y2;
+        assert.equal(crosses, false, `${segment.net} runs through a gate`);
+      }
+    }
+
+    for (let i = 0; i < segments.length; i++) {
+      for (const b of segments.slice(i + 1)) {
+        const a = segments[i];
+        if (a.net === b.net) continue;
+        const ah = a.from.y === a.to.y;
+        const bh = b.from.y === b.to.y;
+        if (ah === bh) {
+          const sameLine = ah ? a.from.y === b.from.y : a.from.x === b.from.x;
+          const ar = ah ? [a.from.x, a.to.x] : [a.from.y, a.to.y];
+          const br = bh ? [b.from.x, b.to.x] : [b.from.y, b.to.y];
+          assert.ok(!sameLine || Math.max(...ar) <= Math.min(...br) || Math.max(...br) <= Math.min(...ar),
+            `${a.net} overlaps ${b.net}`);
+        } else {
+          const h = ah ? a : b;
+          const v = ah ? b : a;
+          assert.ok(v.from.x < Math.min(h.from.x, h.to.x) || v.from.x > Math.max(h.from.x, h.to.x) ||
+            h.from.y < Math.min(v.from.y, v.to.y) || h.from.y > Math.max(v.from.y, v.to.y),
+          `${a.net} crosses ${b.net} without a gap`);
+        }
+      }
+    }
+  });
+}
+
+test('half-adder routes each signal to the correct gate pins', () => {
+  const { ast, outputName } = context.parseExpression('Q = ((A OR B) AND NOT (A AND B)) XOR C');
+  context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
+  const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
+  const expected = [
+    ['or', ['input-A', 'input-B']],
+    ['and', ['input-A', 'input-B']],
+    ['not', ['G1']],
+    ['and', ['G0', 'G2']],
+    ['xor', ['G3', 'input-C']]
+  ];
+  assert.equal(gates.length, expected.length);
+  gates.forEach((gate, index) => {
+    const [type, nets] = expected[index];
+    assert.equal(gate.type, type);
+    nets.forEach((net, pin) => {
+      const x = gate.x + (type === 'or' ? 5 : type === 'xor' ? -1 : 0);
+      const y = gate.y + (type === 'not' ? 0 : pin === 0 ? -11 : 11);
+      assert.ok(segments.some(s => s.net === net && s.to.x === x && s.to.y === y),
+        `${net} must reach ${type} input ${pin}`);
+    });
+  });
+});
+
+test('shared signals have visible junctions and connect to each gate input', () => {
+  const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (A AND B)');
+  context.renderCircuitSvg(outputName, ast, ['A', 'B']);
+  const svg = context.currentState.lastGeneratedSvg;
+  assert.equal((svg.match(/class="gate-and"/g) || []).length, 1);
+  assert.equal((svg.match(/<circle cx="[^"]+" cy="[^"]+" r="3.8"/g) || []).length, 1);
+  const { segments } = diagramGeometry(svg);
+  assert.equal(segments.filter(segment => segment.net === 'G0' && segment.from.y === segment.to.y &&
+    segment.to.x > segment.from.x && segment.from.y < 150).length, 3);
+});

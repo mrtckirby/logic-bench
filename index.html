@@ -723,18 +723,17 @@
       // 2. Layout Geometry Constants
       const GATE_W = 64;
       const GATE_H = 44;
-      const LEFT_MARGIN = 48;
       const BUS_START_X = 82;
       const BUS_SPACING = 22;
-      const LEVEL_GAP_X = 128;
       const ROW_GAP_Y = 74;
       const TOP_MARGIN = 42;
       const BOTTOM_MARGIN = 42;
       const RIGHT_MARGIN = 78;
+      const TRACK_SPACING = 12;
 
       const numVars = variables.length;
       const busAreaWidth = Math.max(1, numVars) * BUS_SPACING;
-      const firstGateColX = BUS_START_X + busAreaWidth + 32;
+      const firstTrackX = BUS_START_X + busAreaWidth + 24;
 
       // Group gates by column level (1 .. maxLevel)
       const maxLevel = gateNodes.reduce((m, g) => Math.max(m, g.level), 0);
@@ -744,14 +743,19 @@
       // Sort gates within each column by average Y of their inputs to minimize wire crossings
       const varYMap = {};
       const maxRows = Math.max(numVars, ...columns.map(c => c.length), 1);
-      const canvasHeight = TOP_MARGIN + (maxRows - 1) * ROW_GAP_Y + BOTTOM_MARGIN;
+      const layoutHeight = TOP_MARGIN + (maxRows - 1) * ROW_GAP_Y + BOTTOM_MARGIN;
 
       // Vertically center the input labels along the left edge
       const totalVarHeight = (numVars - 1) * ROW_GAP_Y;
-      const varStartY = (canvasHeight - totalVarHeight) / 2;
+      const varStartY = (layoutHeight - totalVarHeight) / 2;
       variables.forEach((v, idx) => {
         varYMap[v] = varStartY + idx * ROW_GAP_Y;
       });
+
+      // Reserve separate tracks for every input pin and gate output in each gap.
+      const inputTrackX = new Map();
+      const outputTrackX = new Map();
+      let nextColumnX = firstTrackX;
 
       // Position gates level by level
       for (let lvl = 1; lvl <= maxLevel; lvl++) {
@@ -770,28 +774,44 @@
 
         // Space gates vertically while honoring desiredY and minimum ROW_GAP_Y
         const colTotalH = (col.length - 1) * ROW_GAP_Y;
-        let startY = (canvasHeight - colTotalH) / 2;
+        let startY = (layoutHeight - colTotalH) / 2;
 
         // If single gate in column, align directly with its desiredY
         if (col.length === 1) {
-          startY = Math.max(TOP_MARGIN, Math.min(canvasHeight - BOTTOM_MARGIN, col[0].desiredY));
+          startY = Math.max(TOP_MARGIN, Math.min(layoutHeight - BOTTOM_MARGIN, col[0].desiredY));
         }
 
+        col.forEach(gate => {
+          inputTrackX.set(gate, gate.inputs.map(() => {
+            const x = nextColumnX;
+            nextColumnX += TRACK_SPACING;
+            return x;
+          }));
+        });
+        const gateX = nextColumnX + 16;
         col.forEach((gate, idx) => {
-          gate.x = firstGateColX + (lvl - 1) * LEVEL_GAP_X;
+          gate.x = gateX;
           gate.y = startY + idx * ROW_GAP_Y;
         });
+        nextColumnX = gateX + GATE_W + 20;
+        col.forEach(gate => {
+          outputTrackX.set(gate, nextColumnX);
+          nextColumnX += TRACK_SPACING;
+        });
+        nextColumnX += 16;
       }
 
       // Handle edge case where expression is just a single variable (e.g. "Q = A")
       const finalOutputX = maxLevel === 0
-        ? firstGateColX + 60
-        : firstGateColX + (maxLevel - 1) * LEVEL_GAP_X + GATE_W + 64;
+        ? firstTrackX + 60
+        : nextColumnX + 28;
       const canvasWidth = finalOutputX + RIGHT_MARGIN;
+      const edgeCount = gateNodes.reduce((count, gate) => count + gate.inputs.length, 0);
+      const canvasHeight = layoutHeight + (edgeCount ? 24 + edgeCount * TRACK_SPACING : 0);
 
       // 3. Build SVG Elements
       const svgParts = [];
-      const wirePaths = [];
+      const wires = [];
       const junctionDots = [];
 
       // Assign each input variable its own vertical bus X coordinate
@@ -800,11 +820,18 @@
         varBusX[v] = BUS_START_X + idx * BUS_SPACING;
       });
 
-      // Track tap points on each vertical input bus to draw clean vertical rail & junction dots
-      const busTaps = {}; // varName -> [y1, y2, ...]
+      // Each source has a vertical trunk; every connection uses its own lower track.
+      const sources = new Map();
       variables.forEach(v => {
-        busTaps[v] = [varYMap[v]];
+        sources.set(`input-${v}`, { x: varBusX[v], y: varYMap[v], taps: [] });
       });
+      gateNodes.forEach(gate => {
+        sources.set(gate.id, { x: outputTrackX.get(gate), y: gate.y, taps: [] });
+      });
+
+      function addWire(net, x1, y1, x2, y2) {
+        if (x1 !== x2 || y1 !== y2) wires.push({ net, x1, y1, x2, y2 });
+      }
 
       // Helper to get input pin coordinates of a gate
       function getGateInputPin(gate, pinIndex) {
@@ -814,7 +841,7 @@
         // Binary gates (AND, OR, XOR) have top pin (-11) and bottom pin (+11)
         const offsetY = pinIndex === 0 ? -11 : 11;
         // Slight inset for OR/XOR curved back edge so wire touches symbol cleanly
-        const insetX = (gate.type === 'OR' || gate.type === 'XOR') ? 5 : 0;
+        const insetX = gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0;
         return { x: gate.x + insetX, y: gate.y + offsetY };
       }
 
@@ -830,23 +857,18 @@
       }
 
       // Route wires into every gate
-      gateNodes.forEach((gate, gIdx) => {
+      let edgeIndex = 0;
+      gateNodes.forEach(gate => {
         gate.inputs.forEach((inp, pinIdx) => {
           const dst = getGateInputPin(gate, pinIdx);
-
-          if (inp.kind === 'INPUT') {
-            const busX = varBusX[inp.name];
-            busTaps[inp.name].push(dst.y);
-            // Horizontal tap from vertical input bus to gate input pin
-            wirePaths.push(`M ${busX} ${dst.y} L ${dst.x} ${dst.y}`);
-          } else {
-            const srcGate = gateNodes[inp.gateIndex];
-            const src = getGateOutputPin(srcGate);
-            // Orthogonal Manhattan routing between gate columns
-            // Stagger elbow X slightly by pinIdx/gateIndex to avoid overlapping vertical segments
-            const midX = src.x + 22 + ((gIdx % 3) * 7) + (pinIdx * 5);
-            wirePaths.push(`M ${src.x} ${src.y} L ${midX} ${src.y} L ${midX} ${dst.y} L ${dst.x} ${dst.y}`);
-          }
+          const net = inp.kind === 'INPUT' ? `input-${inp.name}` : gateNodes[inp.gateIndex].id;
+          const source = sources.get(net);
+          const trackX = inputTrackX.get(gate)[pinIdx];
+          const trackY = layoutHeight + 24 + edgeIndex++ * TRACK_SPACING;
+          source.taps.push(trackY);
+          addWire(net, source.x, trackY, trackX, trackY);
+          addWire(net, trackX, trackY, trackX, dst.y);
+          addWire(net, trackX, dst.y, dst.x, dst.y);
         });
       });
 
@@ -854,56 +876,61 @@
       variables.forEach(v => {
         const y0 = varYMap[v];
         const bx = varBusX[v];
-        const taps = busTaps[v];
-        const minY = Math.min(...taps);
-        const maxY = Math.max(...taps);
 
         // Input pin badge & label on far left
         svgParts.push(`
           <g class="input-pin">
             <rect x="12" y="${y0 - 14}" width="32" height="28" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
             <text x="28" y="${y0 + 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="#0f172a">${v}</text>
-            <line x1="44" y1="${y0}" x2="${bx}" y2="${y0}" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
           </g>
         `);
-
-        // Vertical bus rail if the input branches up or down
-        if (maxY > minY) {
-          wirePaths.push(`M ${bx} ${minY} L ${bx} ${maxY}`);
-        }
-
-        // Draw junction dots where taps branch off the vertical rail
-        // (Only if there are multiple distinct Y points or a T-junction)
-        const uniqueYs = Array.from(new Set(taps));
-        if (uniqueYs.length > 1) {
-          uniqueYs.forEach(ty => {
-            // If this Y is strictly between minY and maxY, OR if it's the entry point y0
-            // when the bus goes both up and down, or multiple gates tap at the same Y
-            const tapCountAtY = taps.filter(y => y === ty).length;
-            const isMiddleJunction = ty > minY && ty < maxY;
-            if (isMiddleJunction || tapCountAtY > 1) {
-              junctionDots.push({ x: bx, y: ty });
-            }
-          });
-        }
+        addWire(`input-${v}`, 44, y0, bx, y0);
       });
 
       // Route final output wire to output label
-      let outY = canvasHeight / 2;
+      let outY = layoutHeight / 2;
       if (rootRef.kind === 'INPUT') {
         const bx = varBusX[rootRef.name];
         outY = varYMap[rootRef.name];
-        wirePaths.push(`M ${bx} ${outY} L ${finalOutputX} ${outY}`);
+        addWire(`input-${rootRef.name}`, bx, outY, finalOutputX, outY);
       } else {
         const lastGate = gateNodes[rootRef.gateIndex];
         const src = getGateOutputPin(lastGate);
         outY = src.y;
-        wirePaths.push(`M ${src.x} ${src.y} L ${finalOutputX} ${outY}`);
+        addWire(lastGate.id, src.x, src.y, finalOutputX, outY);
       }
 
-      // Render all orthogonal wires
-      wirePaths.forEach(d => {
-        svgParts.push(`<path d="${d}" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+      gateNodes.forEach(gate => {
+        const source = sources.get(gate.id);
+        if (source.taps.length) {
+          const pin = getGateOutputPin(gate);
+          addWire(gate.id, pin.x, pin.y, source.x, source.y);
+        }
+      });
+      sources.forEach((source, net) => {
+        if (!source.taps.length) return;
+        const bottom = Math.max(...source.taps);
+        addWire(net, source.x, source.y, source.x, bottom);
+        source.taps.filter(y => y < bottom).forEach(y => junctionDots.push({ x: source.x, y }));
+      });
+
+      // Break horizontal wires at crossings with unrelated vertical wires.
+      wires.forEach(wire => {
+        let d = `M ${wire.x1} ${wire.y1}`;
+        if (wire.y1 === wire.y2) {
+          const minX = Math.min(wire.x1, wire.x2);
+          const maxX = Math.max(wire.x1, wire.x2);
+          const crossings = wires.filter(other => other.net !== wire.net &&
+            other.x1 === other.x2 && other.x1 > minX && other.x1 < maxX &&
+            wire.y1 >= Math.min(other.y1, other.y2) && wire.y1 <= Math.max(other.y1, other.y2))
+            .map(other => other.x1).sort((a, b) => wire.x1 < wire.x2 ? a - b : b - a);
+          const direction = Math.sign(wire.x2 - wire.x1);
+          crossings.forEach(x => {
+            d += ` L ${x - direction * 4} ${wire.y1} M ${x + direction * 4} ${wire.y1}`;
+          });
+        }
+        d += ` L ${wire.x2} ${wire.y2}`;
+        svgParts.push(`<path d="${d}" data-net="${wire.net}" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
       });
 
       // Render junction dots
