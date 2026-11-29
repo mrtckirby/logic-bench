@@ -133,13 +133,37 @@ test('half-adder routes each signal to the correct gate pins', () => {
   });
 });
 
+test('aligned adjacent gates connect without a drop below the diagram', () => {
+  const { ast, outputName } = context.parseExpression('Q = NOT NOT A');
+  context.renderCircuitSvg(outputName, ast, ['A']);
+  const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
+  const wires = segments.filter(segment => segment.net === 'G0');
+  assert.equal(gates[0].y, gates[1].y);
+  assert.ok(wires.length > 0);
+  assert.ok(wires.every(segment => segment.from.y === gates[0].y && segment.to.y === gates[0].y));
+  assert.ok(wires.some(segment => segment.to.x === gates[1].x && segment.to.y === gates[1].y));
+});
+
+test('adjacent gates in the reported circuit avoid a lower detour', () => {
+  const { ast, outputName } = context.parseExpression('Q = ((A OR B) AND NOT (A AND B)) XOR C');
+  context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
+  const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
+  const andGate = gates[1], notGate = gates[2];
+  assert.equal(andGate.y, notGate.y);
+  assert.ok(segments.filter(segment => segment.net === 'G1').every(segment =>
+    segment.from.y === andGate.y && segment.to.y === andGate.y));
+});
+
 test('shared signals have visible junctions and connect to each gate input', () => {
   const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (A AND B)');
   context.renderCircuitSvg(outputName, ast, ['A', 'B']);
   const svg = context.currentState.lastGeneratedSvg;
   assert.equal((svg.match(/class="gate-and"/g) || []).length, 1);
   assert.equal((svg.match(/<circle cx="[^"]+" cy="[^"]+" r="3.8"/g) || []).length, 1);
-  const { segments } = diagramGeometry(svg);
-  assert.equal(segments.filter(segment => segment.net === 'G0' && segment.from.y === segment.to.y &&
-    segment.to.x > segment.from.x && segment.from.y < 150).length, 3);
+  const { segments, gates } = diagramGeometry(svg);
+  const orGate = gates[1];
+  for (const offset of [-11, 11]) {
+    assert.ok(segments.some(segment => segment.net === 'G0' &&
+      segment.to.x === orGate.x + 5 && segment.to.y === orGate.y + offset));
+  }
 });

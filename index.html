@@ -806,8 +806,6 @@
         ? firstTrackX + 60
         : nextColumnX + 28;
       const canvasWidth = finalOutputX + RIGHT_MARGIN;
-      const edgeCount = gateNodes.reduce((count, gate) => count + gate.inputs.length, 0);
-      const canvasHeight = layoutHeight + (edgeCount ? 24 + edgeCount * TRACK_SPACING : 0);
 
       // 3. Build SVG Elements
       const svgParts = [];
@@ -820,7 +818,7 @@
         varBusX[v] = BUS_START_X + idx * BUS_SPACING;
       });
 
-      // Each source has a vertical trunk; every connection uses its own lower track.
+      // Each source has a vertical trunk shared by its outgoing connections.
       const sources = new Map();
       variables.forEach(v => {
         sources.set(`input-${v}`, { x: varBusX[v], y: varYMap[v], taps: [] });
@@ -856,19 +854,16 @@
         return { x: gate.x + GATE_W, y: gate.y };
       }
 
-      // Route wires into every gate
-      let edgeIndex = 0;
+      // Reserve pin stubs before routing, so direct tracks cannot overlap them.
+      const connections = [];
       gateNodes.forEach(gate => {
         gate.inputs.forEach((inp, pinIdx) => {
           const dst = getGateInputPin(gate, pinIdx);
           const net = inp.kind === 'INPUT' ? `input-${inp.name}` : gateNodes[inp.gateIndex].id;
           const source = sources.get(net);
           const trackX = inputTrackX.get(gate)[pinIdx];
-          const trackY = layoutHeight + 24 + edgeIndex++ * TRACK_SPACING;
-          source.taps.push(trackY);
-          addWire(net, source.x, trackY, trackX, trackY);
-          addWire(net, trackX, trackY, trackX, dst.y);
           addWire(net, trackX, dst.y, dst.x, dst.y);
+          connections.push({ net, source, trackX, dst });
         });
       });
 
@@ -902,16 +897,60 @@
 
       gateNodes.forEach(gate => {
         const source = sources.get(gate.id);
-        if (source.taps.length) {
+        if (connections.some(connection => connection.net === gate.id)) {
           const pin = getGateOutputPin(gate);
           addWire(gate.id, pin.x, pin.y, source.x, source.y);
         }
       });
+
+      // Prefer a short horizontal connection; use a lower track only if it
+      // would pass through a gate or overlap another horizontal wire.
+      let lowerTracks = 0;
+      connections.forEach(({ net, source, trackX, dst }) => {
+        const minX = Math.min(source.x, trackX);
+        const maxX = Math.max(source.x, trackX);
+        const crossesGate = gateNodes.some(gate =>
+          maxX > gate.x - 8 && minX < gate.x + GATE_W + 2 &&
+          dst.y > gate.y - GATE_H / 2 - 4 && dst.y < gate.y + GATE_H / 2 + 4
+        );
+        const overlapsWire = wires.some(wire =>
+          wire.y1 === wire.y2 && wire.y1 === dst.y &&
+          maxX > Math.min(wire.x1, wire.x2) && minX < Math.max(wire.x1, wire.x2)
+        );
+        const trackY = crossesGate || overlapsWire
+          ? layoutHeight + 24 + lowerTracks++ * TRACK_SPACING
+          : dst.y;
+        source.taps.push(trackY);
+        addWire(net, source.x, trackY, trackX, trackY);
+        addWire(net, trackX, trackY, trackX, dst.y);
+      });
+      const canvasHeight = layoutHeight + (lowerTracks ? 24 + lowerTracks * TRACK_SPACING : 0);
+
       sources.forEach((source, net) => {
         if (!source.taps.length) return;
-        const bottom = Math.max(...source.taps);
-        addWire(net, source.x, source.y, source.x, bottom);
-        source.taps.filter(y => y < bottom).forEach(y => junctionDots.push({ x: source.x, y }));
+        const ys = [source.y, ...source.taps];
+        addWire(net, source.x, Math.min(...ys), source.x, Math.max(...ys));
+      });
+
+      // Mark every point where a signal branches in three or more directions.
+      const candidates = new Map();
+      wires.forEach(wire => {
+        [ [wire.x1, wire.y1], [wire.x2, wire.y2] ].forEach(([x, y]) => {
+          candidates.set(`${wire.net}:${x}:${y}`, { net: wire.net, x, y });
+        });
+      });
+      candidates.forEach(({ net, x, y }) => {
+        const directions = new Set();
+        wires.filter(wire => wire.net === net).forEach(wire => {
+          if (wire.y1 === wire.y2 && wire.y1 === y && x >= Math.min(wire.x1, wire.x2) && x <= Math.max(wire.x1, wire.x2)) {
+            if (x > Math.min(wire.x1, wire.x2)) directions.add('left');
+            if (x < Math.max(wire.x1, wire.x2)) directions.add('right');
+          } else if (wire.x1 === wire.x2 && wire.x1 === x && y >= Math.min(wire.y1, wire.y2) && y <= Math.max(wire.y1, wire.y2)) {
+            if (y > Math.min(wire.y1, wire.y2)) directions.add('up');
+            if (y < Math.max(wire.y1, wire.y2)) directions.add('down');
+          }
+        });
+        if (directions.size >= 3) junctionDots.push({ x, y });
       });
 
       // Break horizontal wires at crossings with unrelated vertical wires.
