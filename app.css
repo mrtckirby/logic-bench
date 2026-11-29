@@ -51,6 +51,14 @@ body {
   border-top-color: #1d4ed8;
 }
 
+.bool-mini .bool-op {
+  color: inherit;
+}
+
+.bool-mini .bool-not {
+  border-top-color: currentColor;
+}
+
 .schematic-grid {
   background-color: #ffffff;
   background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
