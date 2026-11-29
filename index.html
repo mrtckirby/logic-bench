@@ -631,10 +631,37 @@
       return combined;
     }
 
+    function renderBooleanText(node, parentPrec = 0) {
+      if (node.type === 'VAR') return node.name;
+
+      if (node.type === 'NOT') {
+        return Array.from(renderBooleanText(node.operand), character =>
+          character === '\u0305' ? character : `${character}\u0305`
+        ).join('');
+      }
+
+      const myPrec = PRECEDENCE[node.type];
+      const opSymbol = node.type === 'AND' ? '·' : node.type === 'OR' ? '+' : '⊕';
+      const text = `${renderBooleanText(node.left, myPrec)}${opSymbol}${renderBooleanText(node.right, myPrec + 1)}`;
+      return myPrec < parentPrec ? `(${text})` : text;
+    }
+
     function updateNotationPanel(outputName, ast) {
       const exprHtml = renderBooleanHtml(ast, 0, false);
       notationOutput.innerHTML = `<span class="bool-var">${outputName}</span><span class="bool-op">=</span>${exprHtml}`;
     }
+
+    document.addEventListener('copy', event => {
+      const selection = window.getSelection();
+      if (!currentState.ast || !event.clipboardData || !selection ||
+          selection.rangeCount !== 1 ||
+          !selection.containsNode(notationOutput, true) ||
+          selection.getRangeAt(0).cloneContents().textContent !== notationOutput.textContent) return;
+
+      event.clipboardData.setData('text/plain',
+        `${currentState.outputName}=${renderBooleanText(currentState.ast)}`);
+      event.preventDefault();
+    });
 
     // ============================================================================
     // 4. IEEE / ANSI LOGIC GATE SCHEMATIC ENGINE (CUSTOM SVG LAYOUT)
