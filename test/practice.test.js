@@ -5,6 +5,10 @@ const vm = require('node:vm');
 
 function createWorkbench() {
   const elements = new Map();
+  const documentListeners = {};
+  const selection = { rangeCount: 1, containsNode: () => false, getRangeAt: () => ({
+    cloneContents: () => ({ textContent: '' })
+  }) };
   function element(id) {
     if (!elements.has(id)) {
       const listeners = {};
@@ -19,8 +23,11 @@ function createWorkbench() {
   }
 
   const context = {
-    document: { getElementById: element, querySelectorAll: () => [] },
-    window: { addEventListener() {} },
+    document: {
+      getElementById: element, querySelectorAll: () => [],
+      addEventListener(type, handler) { documentListeners[type] = handler; }
+    },
+    window: { addEventListener() {}, getSelection: () => selection },
     console
   };
   const html = fs.readFileSync('index.html', 'utf8');
@@ -31,7 +38,7 @@ function createWorkbench() {
   element('expr-input').value = 'Q = (A AND B) OR NOT C';
   element('chk-intermediate').checked = true;
   vm.runInContext('processExpression()', context);
-  return { element };
+  return { element, documentListeners, selection };
 }
 
 function cell(table, row, column) {
@@ -104,4 +111,34 @@ test('changing expressions resets all practice answers', () => {
   element('expr-input').dispatch('input');
   assert.equal(cell(table, 0, 0).value, '?');
   assert.equal(cell(table, 0, 'output').value, '?');
+});
+
+test('copying the notation preserves operators, grouping and nested overbars', () => {
+  const { element, documentListeners, selection } = createWorkbench();
+  const notation = element('notation-output');
+  const copied = {};
+  let prevented = false;
+  const event = {
+    clipboardData: { setData: (type, text) => { copied[type] = text; } },
+    preventDefault: () => { prevented = true; }
+  };
+  selection.containsNode = node => node === notation;
+  notation.textContent = 'Y=A·B+C⊕D';
+  selection.getRangeAt = () => ({ cloneContents: () => ({ textContent: notation.textContent }) });
+
+  element('expr-input').value = 'Y = NOT (A AND NOT B) OR (C XOR D)';
+  element('expr-input').dispatch('input');
+  documentListeners.copy(event);
+  assert.equal(copied['text/plain'], 'Y=A\u0305·\u0305B\u0305\u0305+C⊕D');
+  assert.equal(prevented, true);
+
+  element('expr-input').value = 'Q = (A OR B) AND NOT C';
+  element('expr-input').dispatch('input');
+  documentListeners.copy(event);
+  assert.equal(copied['text/plain'], 'Q=(A+B)·C\u0305');
+
+  prevented = false;
+  selection.getRangeAt = () => ({ cloneContents: () => ({ textContent: 'other content' }) });
+  documentListeners.copy(event);
+  assert.equal(prevented, false);
 });

@@ -8,6 +8,10 @@ In Practice Mode, click intermediate and output cells to enter answers. The
 score checks the currently visible cells; hiding intermediate steps preserves
 their answers until you reset practice or change the expression.
 
+Select and copy the Boolean Algebra Notation to paste it into Word as text.
+NOT bars are copied as Unicode combining overlines, including nested bars;
+their appearance can depend on the destination font.
+
 After changing Tailwind classes, use the [standalone Tailwind CSS CLI
 v4.3.3](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.3)
 from the repository directory to regenerate the stylesheet:
