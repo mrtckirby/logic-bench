@@ -6,83 +6,11 @@
   <title>GCSE CS Boolean Logic &amp; Gate Workbench</title>
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./app.css">
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    .font-mono-code {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Authentic Boolean Algebra Overbar Styling */
-    .bool-math {
-      font-family: 'Times New Roman', Georgia, serif;
-      font-size: 1.75rem;
-      line-height: 2.2;
-      letter-spacing: 0.03em;
-      color: #0f172a;
-      display: inline-flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.15em;
-    }
-    .bool-var {
-      font-style: italic;
-      font-weight: 700;
-      padding: 0 2px;
-    }
-    .bool-op {
-      font-style: normal;
-      font-weight: 600;
-      padding: 0 4px;
-      color: #334155;
-    }
-    /* Continuous overbar for NOT expressions with vertical stacking support */
-    .bool-not {
-      display: inline-flex;
-      align-items: baseline;
-      border-top: 2px solid #0f172a;
-      padding-top: 2px;
-      margin-top: 3px;
-      padding-left: 2px;
-      padding-right: 2px;
-      line-height: 1.15;
-    }
-    /* Slight extra spacing when overbars are nested inside overbars */
-    .bool-not .bool-not {
-      margin-top: 4px;
-      padding-top: 2px;
-      border-top-color: #1d4ed8;
-    }
-
-    /* Custom subtle grid background for schematic canvas */
-    .schematic-grid {
-      background-color: #ffffff;
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-      background-size: 16px 16px;
-    }
-
-    /* Smooth custom scrollbars */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
@@ -868,6 +796,9 @@
         if (gate.type === 'NOT') {
           return { x: gate.x + 56, y: gate.y };
         }
+        if (gate.type === 'AND') {
+          return { x: gate.x + 32 + GATE_H / 2, y: gate.y };
+        }
         return { x: gate.x + GATE_W, y: gate.y };
       }
 
@@ -1008,7 +939,7 @@
         </g>
       `);
 
-      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="100%" style="max-width: ${Math.max(canvasWidth, 420)}px; height: auto;">
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${Math.max(canvasWidth, 420)}">
         ${svgParts.join('\n')}
       </svg>`;
 
@@ -1057,7 +988,7 @@
         subExpressions.forEach(subNode => {
           const miniHtml = renderBooleanHtml(subNode, 0, false);
           theadHtml += `<th class="py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
-            <span class="inline-flex items-baseline" style="font-family: 'Times New Roman', serif; font-size: 0.95rem;">${miniHtml}</span>
+            <span class="inline-flex items-baseline bool-mini">${miniHtml}</span>
           </th>`;
         });
       }
@@ -1309,8 +1240,7 @@
       if (!currentState.lastGeneratedSvg) return;
       const tempTextArea = document.createElement('textarea');
       tempTextArea.value = currentState.lastGeneratedSvg;
-      tempTextArea.style.position = 'fixed';
-      tempTextArea.style.opacity = '0';
+      tempTextArea.className = 'copy-buffer';
       document.body.appendChild(tempTextArea);
       tempTextArea.select();
       try {
