@@ -1,0 +1,95 @@
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.bool-math {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 1.75rem;
+  line-height: 2.2;
+  letter-spacing: 0.03em;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15em;
+}
+
+.bool-mini {
+  font-family: 'Times New Roman', serif;
+  font-size: 0.95rem;
+}
+
+.bool-var {
+  font-style: italic;
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+.bool-op {
+  font-style: normal;
+  font-weight: 600;
+  padding: 0 4px;
+  color: #334155;
+}
+
+.bool-not {
+  display: inline-flex;
+  align-items: baseline;
+  border-top: 2px solid #0f172a;
+  padding: 2px 2px 0;
+  margin-top: 3px;
+  line-height: 1.15;
+}
+
+.bool-not .bool-not {
+  margin-top: 4px;
+  padding-top: 2px;
+  border-top-color: #1d4ed8;
+}
+
+.bool-mini .bool-op {
+  color: inherit;
+}
+
+.bool-mini .bool-not {
+  border-top-color: currentColor;
+}
+
+.schematic-grid {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+#circuit-container svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.copy-buffer {
+  position: fixed;
+  opacity: 0;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

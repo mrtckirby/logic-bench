@@ -6,83 +6,11 @@
   <title>GCSE CS Boolean Logic &amp; Gate Workbench</title>
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./app.css">
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    .font-mono-code {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Authentic Boolean Algebra Overbar Styling */
-    .bool-math {
-      font-family: 'Times New Roman', Georgia, serif;
-      font-size: 1.75rem;
-      line-height: 2.2;
-      letter-spacing: 0.03em;
-      color: #0f172a;
-      display: inline-flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.15em;
-    }
-    .bool-var {
-      font-style: italic;
-      font-weight: 700;
-      padding: 0 2px;
-    }
-    .bool-op {
-      font-style: normal;
-      font-weight: 600;
-      padding: 0 4px;
-      color: #334155;
-    }
-    /* Continuous overbar for NOT expressions with vertical stacking support */
-    .bool-not {
-      display: inline-flex;
-      align-items: baseline;
-      border-top: 2px solid #0f172a;
-      padding-top: 2px;
-      margin-top: 3px;
-      padding-left: 2px;
-      padding-right: 2px;
-      line-height: 1.15;
-    }
-    /* Slight extra spacing when overbars are nested inside overbars */
-    .bool-not .bool-not {
-      margin-top: 4px;
-      padding-top: 2px;
-      border-top-color: #1d4ed8;
-    }
-
-    /* Custom subtle grid background for schematic canvas */
-    .schematic-grid {
-      background-color: #ffffff;
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-      background-size: 16px 16px;
-    }
-
-    /* Smooth custom scrollbars */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
@@ -307,7 +235,7 @@
         <!-- Practice Mode Toolbar (Shown only when Practice Mode is active) -->
         <div id="practice-bar" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs text-amber-900">
-            <strong>Student Self-Check:</strong> Click output cells (<span class="font-mono-code font-bold">?</span>) to toggle <span class="font-mono-code font-bold">0</span> / <span class="font-mono-code font-bold">1</span>.
+            <strong>Student Self-Check:</strong> Click intermediate and output cells (<span class="font-mono-code font-bold">?</span>) to toggle <span class="font-mono-code font-bold">0</span> / <span class="font-mono-code font-bold">1</span>. The score covers visible cells.
           </div>
           <div class="flex items-center gap-2">
             <span id="practice-score" class="text-xs font-bold text-slate-700"></span>
@@ -374,7 +302,7 @@
       ast: null,
       variables: [],
       subExpressions: [], // Ordered bottom-up list of unique non-leaf AST nodes
-      practiceGuesses: {}, // Map of rowIndex -> null | 0 | 1
+      practiceGuesses: {}, // Map of row and column keys to 0 or 1
       practiceChecked: false,
       lastGeneratedSvg: ''
     };
@@ -868,6 +796,9 @@
         if (gate.type === 'NOT') {
           return { x: gate.x + 56, y: gate.y };
         }
+        if (gate.type === 'AND') {
+          return { x: gate.x + 32 + GATE_H / 2, y: gate.y };
+        }
         return { x: gate.x + GATE_W, y: gate.y };
       }
 
@@ -1008,7 +939,7 @@
         </g>
       `);
 
-      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="100%" style="max-width: ${Math.max(canvasWidth, 420)}px; height: auto;">
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${Math.max(canvasWidth, 420)}">
         ${svgParts.join('\n')}
       </svg>`;
 
@@ -1019,6 +950,23 @@
     // ============================================================================
     // 5. INTERACTIVE TRUTH TABLE ENGINE (WITH INTERMEDIATE & PRACTICE MODES)
     // ============================================================================
+
+    function renderPracticeCell(row, column, actual) {
+      const guess = currentState.practiceGuesses[`${row}:${column}`];
+      let cellClasses = 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer select-none';
+
+      if (currentState.practiceChecked) {
+        cellClasses = guess === actual
+          ? 'bg-emerald-100 text-emerald-900 font-bold cursor-pointer select-none'
+          : 'bg-rose-100 text-rose-900 font-bold cursor-pointer select-none';
+      } else if (guess === 1) {
+        cellClasses = 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold cursor-pointer select-none';
+      } else if (guess === 0) {
+        cellClasses = 'bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold cursor-pointer select-none';
+      }
+
+      return `<td data-row="${row}" data-column="${column}" class="practice-cell py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${guess ?? '?'}</td>`;
+    }
 
     function renderTruthTable() {
       const { outputName, ast, variables, subExpressions } = currentState;
@@ -1052,12 +1000,12 @@
         theadHtml += `<th class="py-2.5 px-3 font-mono-code font-bold border-r border-slate-700 bg-slate-800">${v}</th>`;
       });
 
-      // Intermediate Sub-Expression Columns (if enabled and not in Practice Mode)
+      // Intermediate Sub-Expression Columns
       if (showIntermediate && subExpressions.length > 0) {
         subExpressions.forEach(subNode => {
           const miniHtml = renderBooleanHtml(subNode, 0, false);
           theadHtml += `<th class="py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
-            <span class="inline-flex items-baseline" style="font-family: 'Times New Roman', serif; font-size: 0.95rem;">${miniHtml}</span>
+            <span class="inline-flex items-baseline bool-mini">${miniHtml}</span>
           </th>`;
         });
       }
@@ -1088,12 +1036,14 @@
 
         // Intermediate columns
         if (showIntermediate && subExpressions.length > 0) {
-          subExpressions.forEach(subNode => {
+          subExpressions.forEach((subNode, index) => {
             const val = evaluateAst(subNode, env);
-            const valStyle = practiceMode
-              ? 'text-slate-300 select-none' // Dimmed in practice mode so pupils still calculate final output
-              : (val === 1 ? 'text-slate-700 font-medium' : 'text-slate-400');
-            tbodyHtml += `<td class="py-2 px-3 border-r border-slate-200 bg-slate-50/50 ${valStyle}">${practiceMode ? '•' : val}</td>`;
+            if (practiceMode) {
+              tbodyHtml += renderPracticeCell(r, index, val);
+            } else {
+              const valStyle = val === 1 ? 'text-slate-700 font-medium' : 'text-slate-400';
+              tbodyHtml += `<td class="py-2 px-3 border-r border-slate-200 bg-slate-50/50 ${valStyle}">${val}</td>`;
+            }
           });
         }
 
@@ -1106,23 +1056,7 @@
             : 'text-slate-500 font-medium';
           tbodyHtml += `<td class="py-2 px-3 ${outBadge}">${actualOutput}</td>`;
         } else {
-          const guess = currentState.practiceGuesses[r];
-          const displayVal = guess === undefined || guess === null ? '?' : guess;
-          let cellClasses = 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer select-none';
-
-          if (currentState.practiceChecked) {
-            if (guess === actualOutput) {
-              cellClasses = 'bg-emerald-100 text-emerald-900 font-bold cursor-pointer select-none';
-            } else {
-              cellClasses = 'bg-rose-100 text-rose-900 font-bold cursor-pointer select-none';
-            }
-          } else if (guess === 1) {
-            cellClasses = 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold cursor-pointer select-none';
-          } else if (guess === 0) {
-            cellClasses = 'bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold cursor-pointer select-none';
-          }
-
-          tbodyHtml += `<td data-row="${r}" data-actual="${actualOutput}" class="practice-cell py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${displayVal}</td>`;
+          tbodyHtml += renderPracticeCell(r, 'output', actualOutput);
         }
 
         tbodyHtml += '</tr>';
@@ -1239,7 +1173,11 @@
     });
 
     // Truth Table Toggles
-    chkIntermediate.addEventListener('change', renderTruthTable);
+    chkIntermediate.addEventListener('change', () => {
+      currentState.practiceChecked = false;
+      practiceScore.textContent = '';
+      renderTruthTable();
+    });
 
     chkPractice.addEventListener('change', () => {
       const isPractice = chkPractice.checked;
@@ -1250,20 +1188,21 @@
       renderTruthTable();
     });
 
-    // Delegate clicks on Practice Mode output cells
+    // Delegate clicks on Practice Mode cells
     truthTable.addEventListener('click', (e) => {
       const cell = e.target.closest('.practice-cell');
       if (!cell) return;
 
       const rowIdx = Number(cell.getAttribute('data-row'));
-      const currentGuess = currentState.practiceGuesses[rowIdx];
+      const key = `${rowIdx}:${cell.getAttribute('data-column')}`;
+      const currentGuess = currentState.practiceGuesses[key];
 
       // Cycle: undefined/? -> 0 -> 1 -> 0
       const nextGuess = (currentGuess === undefined || currentGuess === null)
         ? 0
         : (currentGuess === 0 ? 1 : 0);
 
-      currentState.practiceGuesses[rowIdx] = nextGuess;
+      currentState.practiceGuesses[key] = nextGuess;
       currentState.practiceChecked = false;
       practiceScore.textContent = '';
       renderTruthTable();
@@ -1282,6 +1221,8 @@
       if (!currentState.ast) return;
       const numVars = currentState.variables.length;
       const numRows = Math.pow(2, numVars);
+      const columns = chkIntermediate.checked ? currentState.subExpressions : [];
+      const totalCells = numRows * (columns.length + 1);
       let correctCount = 0;
 
       for (let r = 0; r < numRows; r++) {
@@ -1289,15 +1230,19 @@
         currentState.variables.forEach((v, idx) => {
           env[v] = (r >> (numVars - 1 - idx)) & 1;
         });
-        const actual = evaluateAst(currentState.ast, env);
-        if (currentState.practiceGuesses[r] === actual) {
+        columns.forEach((node, index) => {
+          if (currentState.practiceGuesses[`${r}:${index}`] === evaluateAst(node, env)) {
+            correctCount++;
+          }
+        });
+        if (currentState.practiceGuesses[`${r}:output`] === evaluateAst(currentState.ast, env)) {
           correctCount++;
         }
       }
 
       currentState.practiceChecked = true;
-      practiceScore.textContent = `Score: ${correctCount} / ${numRows}`;
-      practiceScore.className = correctCount === numRows
+      practiceScore.textContent = `Score: ${correctCount} / ${totalCells}`;
+      practiceScore.className = correctCount === totalCells
         ? 'text-xs font-bold text-emerald-700'
         : 'text-xs font-bold text-amber-800';
 
@@ -1309,8 +1254,7 @@
       if (!currentState.lastGeneratedSvg) return;
       const tempTextArea = document.createElement('textarea');
       tempTextArea.value = currentState.lastGeneratedSvg;
-      tempTextArea.style.position = 'fixed';
-      tempTextArea.style.opacity = '0';
+      tempTextArea.className = 'copy-buffer';
       document.body.appendChild(tempTextArea);
       tempTextArea.select();
       try {
