@@ -99,7 +99,7 @@
 
         <!-- Panel A: Proper Boolean Algebra Notation -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
             <div class="flex items-center gap-2">
               <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded">1</span>
               <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Boolean Algebra Notation</h2>
@@ -109,6 +109,16 @@
               <span><strong class="text-slate-700">+</strong> OR</span>
               <span><strong class="text-slate-700">⊕</strong> XOR</span>
               <span><span class="border-t-2 border-slate-700 font-bold text-slate-700 px-0.5">A</span> NOT</span>
+            </div>
+            <div class="copy-controls">
+              <span id="notation-copy-status" role="status" aria-live="polite"></span>
+              <details class="copy-menu">
+                <summary>Copy</summary>
+                <div class="copy-options">
+                  <button type="button" data-copy-panel="notation" data-copy-format="png">Copy PNG</button>
+                  <button type="button" data-copy-panel="notation" data-copy-format="svg">Copy SVG</button>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -127,17 +137,18 @@
               <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Logic Gate Circuit Diagram</h2>
             </div>
 
-            <!-- Export / Copy SVG Controls -->
+            <!-- Export / Copy Controls -->
             <div class="flex items-center gap-2">
-              <span id="copy-toast" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
-                SVG Copied!
-              </span>
-              <button id="btn-copy-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer" title="Copy raw SVG code to clipboard">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                </svg>
-                Copy SVG
-              </button>
+              <div class="copy-controls">
+                <span id="circuit-copy-status" role="status" aria-live="polite"></span>
+                <details class="copy-menu">
+                  <summary>Copy</summary>
+                  <div class="copy-options">
+                    <button type="button" data-copy-panel="circuit" data-copy-format="png">Copy PNG</button>
+                    <button type="button" data-copy-panel="circuit" data-copy-format="svg">Copy SVG</button>
+                  </div>
+                </details>
+              </div>
               <button id="btn-download-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition cursor-pointer" title="Download SVG file for worksheets or slides">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -223,7 +234,7 @@
         </div>
 
         <!-- Truth Table Wrapper -->
-        <div class="flex-1 overflow-auto rounded-lg border border-slate-200">
+        <div id="truth-table-container" class="flex-1 overflow-auto rounded-lg border border-slate-200">
           <table id="truth-table" class="w-full text-center border-collapse text-sm">
             <!-- Generated via JS -->
           </table>
@@ -265,12 +276,12 @@
     const chkGateNames = document.getElementById('chk-gate-names');
     const chkGateShapes = document.getElementById('chk-gate-shapes');
     const truthTable = document.getElementById('truth-table');
+    const truthTableContainer = document.getElementById('truth-table-container');
     const tableSummary = document.getElementById('table-summary');
     const chkIntermediate = document.getElementById('chk-intermediate');
     const chkPractice = document.getElementById('chk-practice');
     const practiceBar = document.getElementById('practice-bar');
     const practiceScore = document.getElementById('practice-score');
-    const copyToast = document.getElementById('copy-toast');
 
     // --- Application State ---
     let currentState = {
@@ -1059,6 +1070,7 @@
       const practiceMode = chkPractice.checked;
       const numVars = variables.length;
       const numRows = Math.pow(2, numVars);
+      truthTableContainer.classList.toggle('truth-table-scroll', numVars >= 3 && numVars <= 5);
 
       // Guardrail for massive expressions (> 5 variables -> > 32 rows)
       if (numVars > 5) {
@@ -1326,22 +1338,116 @@
       renderTruthTable();
     });
 
-    // Copy SVG to Clipboard (using textarea fallback for iFrame safety)
-    document.getElementById('btn-copy-svg').addEventListener('click', () => {
-      if (!currentState.lastGeneratedSvg) return;
-      const tempTextArea = document.createElement('textarea');
-      tempTextArea.value = currentState.lastGeneratedSvg;
-      tempTextArea.className = 'copy-buffer';
-      document.body.appendChild(tempTextArea);
-      tempTextArea.select();
+    function renderNotationSvg() {
+      const clone = notationOutput.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.cssText = 'position:fixed;left:-100000px;top:0;width:max-content;flex-wrap:nowrap';
+      document.body.appendChild(clone);
       try {
-        document.execCommand('copy');
-        copyToast.classList.remove('hidden');
-        setTimeout(() => copyToast.classList.add('hidden'), 2200);
-      } catch (err) {
-        console.error('Copy failed', err);
+        const bounds = clone.getBoundingClientRect();
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        const padding = 8;
+        svg.setAttribute('xmlns', ns);
+        svg.setAttribute('viewBox', `0 0 ${bounds.width + padding * 2} ${bounds.height + padding * 2}`);
+        svg.setAttribute('width', bounds.width + padding * 2);
+        svg.setAttribute('height', bounds.height + padding * 2);
+        clone.querySelectorAll('.bool-not').forEach(bar => {
+          const rect = bar.getBoundingClientRect();
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', rect.left - bounds.left + padding);
+          line.setAttribute('x2', rect.right - bounds.left + padding);
+          line.setAttribute('y1', rect.top - bounds.top + padding + 1);
+          line.setAttribute('y2', rect.top - bounds.top + padding + 1);
+          line.setAttribute('stroke', getComputedStyle(bar).borderTopColor);
+          line.setAttribute('stroke-width', '2');
+          svg.appendChild(line);
+        });
+        clone.querySelectorAll('.bool-var, .bool-op').forEach(span => {
+          const range = document.createRange();
+          range.selectNodeContents(span);
+          const rect = range.getBoundingClientRect();
+          const style = getComputedStyle(span);
+          const text = document.createElementNS(ns, 'text');
+          text.setAttribute('x', rect.left - bounds.left + padding);
+          text.setAttribute('y', rect.top - bounds.top + padding);
+          text.setAttribute('dominant-baseline', 'text-before-edge');
+          text.setAttribute('font-family', style.fontFamily);
+          text.setAttribute('font-size', style.fontSize);
+          text.setAttribute('font-style', style.fontStyle);
+          text.setAttribute('font-weight', style.fontWeight);
+          text.setAttribute('fill', style.color);
+          text.textContent = span.textContent;
+          svg.appendChild(text);
+        });
+        return new XMLSerializer().serializeToString(svg);
+      } finally {
+        clone.remove();
       }
-      document.body.removeChild(tempTextArea);
+    }
+
+    function svgToPng(svgMarkup) {
+      return new Promise((resolve, reject) => {
+        const svg = new DOMParser().parseFromString(svgMarkup, 'image/svg+xml').documentElement;
+        const viewBox = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+        const width = viewBox[2], height = viewBox[3];
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+        const image = new Image();
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(width * 2);
+            canvas.height = Math.ceil(height * 2);
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Could not create an image canvas.');
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not encode PNG.')), 'image/png');
+          } catch (error) {
+            reject(error);
+          }
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Could not render the SVG image.'));
+        };
+        image.src = url;
+      });
+    }
+
+    document.querySelectorAll('[data-copy-panel]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const panel = button.dataset.copyPanel;
+        const format = button.dataset.copyFormat;
+        const status = document.getElementById(`${panel}-copy-status`);
+        button.closest('details').open = false;
+        try {
+          if (!currentState.ast) throw new Error('Enter a valid expression first.');
+          if (!navigator.clipboard || !window.ClipboardItem) {
+            throw new Error('Image copying is not supported in this browser or context.');
+          }
+          const svg = panel === 'notation' ? renderNotationSvg() : currentState.lastGeneratedSvg;
+          if (format === 'png') {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': svgToPng(svg) })]);
+          } else {
+            const svgType = ClipboardItem.supports && ClipboardItem.supports('image/svg+xml')
+              ? 'image/svg+xml' : 'web image/svg+xml';
+            if (ClipboardItem.supports && !ClipboardItem.supports(svgType)) {
+              throw new Error('SVG copying is not supported in this browser.');
+            }
+            await navigator.clipboard.write([new ClipboardItem({
+              [svgType]: new Blob([svg], { type: 'image/svg+xml' }),
+              'text/plain': new Blob([svg], { type: 'text/plain' })
+            })]);
+          }
+          status.textContent = `${format.toUpperCase()} copied`;
+        } catch (error) {
+          status.textContent = `Copy failed: ${error.message}`;
+          console.error('Copy failed', error);
+        }
+      });
     });
 
     // Export / Download SVG File

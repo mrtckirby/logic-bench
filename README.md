@@ -12,6 +12,14 @@ Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
 their appearance can depend on the destination font.
 
+Use either pane's **Copy** menu to copy a PNG or SVG rendering. Image copying
+requires a secure context and clipboard permission. SVG clipboard support varies
+by browser and destination; browsers using the web custom SVG format also place
+the SVG source on the clipboard as plain text.
+
+Truth tables with three to five inputs scroll vertically; their header stays
+visible while scrolling.
+
 Circuit wires use direct routes where clear and separate tracks around gates
 otherwise. At a crossing, a gap means the wires are not connected; a filled dot
 marks a branch of the same signal.
