@@ -52,25 +52,14 @@
           <span class="text-xs font-normal text-slate-500 hidden sm:inline">(Supports <code class="bg-slate-100 px-1 rounded">AND</code>, <code class="bg-slate-100 px-1 rounded">OR</code>, <code class="bg-slate-100 px-1 rounded">NOT</code>, <code class="bg-slate-100 px-1 rounded">XOR</code> or symbols <code class="bg-slate-100 px-1 rounded">. + ! ^</code>)</span>
         </label>
 
-        <!-- Presets Bar -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-medium text-slate-500 mr-1">GCSE Presets:</span>
-          <button data-expr="Q = (A AND B) OR NOT C" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Security Alarm
-          </button>
-          <button data-expr="S = A XOR B" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Half Adder Sum
-          </button>
-          <button data-expr="Q = NOT (A OR B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            De Morgan (NOR)
-          </button>
-          <button data-expr="Q = (A AND NOT B) OR (NOT A AND B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            XOR Equivalent
-          </button>
-          <button data-expr="Y = NOT ((A AND B) OR C)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Nested Overbar
-          </button>
-        </div>
+        <select id="preset-select" aria-label="GCSE Presets" class="text-xs bg-slate-100 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 cursor-pointer">
+          <option value="">GCSE Presets</option>
+          <option value="Q = (A AND B) OR NOT C">Security Alarm</option>
+          <option value="S = A XOR B">Half Adder Sum</option>
+          <option value="Q = NOT (A OR B)">De Morgan (NOR)</option>
+          <option value="Q = (A AND NOT B) OR (NOT A AND B)">XOR Equivalent</option>
+          <option value="Y = NOT ((A AND B) OR C)">Nested Overbar</option>
+        </select>
       </div>
 
       <!-- Main Input Box -->
@@ -89,29 +78,8 @@
         </button>
       </div>
 
-      <!-- Quick-Insert Toolbar -->
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-medium text-slate-500 mr-1">Insert:</span>
-          <!-- Variables -->
-          <button data-insert="A" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">A</button>
-          <button data-insert="B" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">B</button>
-          <button data-insert="C" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">C</button>
-          <button data-insert="D" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">D</button>
-          <span class="text-slate-300 mx-0.5">|</span>
-          <!-- Operators -->
-          <button data-insert=" AND " class="ins-btn font-mono-code text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1.5 rounded-md cursor-pointer">AND (·)</button>
-          <button data-insert=" OR " class="ins-btn font-mono-code text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-2.5 py-1.5 rounded-md cursor-pointer">OR (+)</button>
-          <button data-insert="NOT " class="ins-btn font-mono-code text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-2.5 py-1.5 rounded-md cursor-pointer">NOT (‾)</button>
-          <button data-insert=" XOR " class="ins-btn font-mono-code text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-2.5 py-1.5 rounded-md cursor-pointer">XOR (⊕)</button>
-          <span class="text-slate-300 mx-0.5">|</span>
-          <button data-insert="(" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">(</button>
-          <button data-insert=")" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">)</button>
-        </div>
-
-        <div class="text-xs text-slate-500">
+      <div class="mt-3 text-xs text-slate-500">
           Precedence: <span class="font-medium text-slate-700">Brackets &gt; NOT &gt; AND &gt; XOR &gt; OR</span>
-        </div>
       </div>
 
       <!-- Error Banner (Hidden when valid) -->
@@ -131,7 +99,7 @@
 
         <!-- Panel A: Proper Boolean Algebra Notation -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
             <div class="flex items-center gap-2">
               <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded">1</span>
               <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Boolean Algebra Notation</h2>
@@ -141,6 +109,16 @@
               <span><strong class="text-slate-700">+</strong> OR</span>
               <span><strong class="text-slate-700">⊕</strong> XOR</span>
               <span><span class="border-t-2 border-slate-700 font-bold text-slate-700 px-0.5">A</span> NOT</span>
+            </div>
+            <div class="copy-controls">
+              <span id="notation-copy-status" role="status" aria-live="polite"></span>
+              <details class="copy-menu">
+                <summary>Copy</summary>
+                <div class="copy-options">
+                  <button type="button" data-copy-panel="notation" data-copy-format="png">Copy PNG</button>
+                  <button type="button" data-copy-panel="notation" data-copy-format="svg">Copy SVG</button>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -159,17 +137,18 @@
               <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Logic Gate Circuit Diagram</h2>
             </div>
 
-            <!-- Export / Copy SVG Controls -->
+            <!-- Export / Copy Controls -->
             <div class="flex items-center gap-2">
-              <span id="copy-toast" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
-                SVG Copied!
-              </span>
-              <button id="btn-copy-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer" title="Copy raw SVG code to clipboard">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                </svg>
-                Copy SVG
-              </button>
+              <div class="copy-controls">
+                <span id="circuit-copy-status" role="status" aria-live="polite"></span>
+                <details class="copy-menu">
+                  <summary>Copy</summary>
+                  <div class="copy-options">
+                    <button type="button" data-copy-panel="circuit" data-copy-format="png">Copy PNG</button>
+                    <button type="button" data-copy-panel="circuit" data-copy-format="svg">Copy SVG</button>
+                  </div>
+                </details>
+              </div>
               <button id="btn-download-svg" class="inline-flex items-center gap-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition cursor-pointer" title="Download SVG file for worksheets or slides">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -180,7 +159,7 @@
           </div>
 
           <!-- Responsive SVG Container -->
-          <div id="circuit-container" class="flex-1 min-h-[300px] schematic-grid rounded-lg border border-slate-200 flex items-center justify-center p-3 overflow-auto">
+          <div id="circuit-container" class="flex-1 min-h-[300px] rounded-lg border border-slate-200 flex items-center justify-center p-3 overflow-auto">
             <!-- SVG injected here -->
           </div>
 
@@ -204,7 +183,13 @@
                 XOR
               </span>
             </div>
-            <span>Inputs share vertical bus rails on the left</span>
+            <details class="display-style">
+              <summary>Display style</summary>
+              <div class="display-style-options">
+                <label><input id="chk-gate-names" type="checkbox" checked> Show logic gate names</label>
+                <label><input id="chk-gate-shapes" type="checkbox" checked> Show logic gate shapes</label>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -249,7 +234,7 @@
         </div>
 
         <!-- Truth Table Wrapper -->
-        <div class="flex-1 overflow-auto rounded-lg border border-slate-200">
+        <div id="truth-table-container" class="flex-1 overflow-auto rounded-lg border border-slate-200">
           <table id="truth-table" class="w-full text-center border-collapse text-sm">
             <!-- Generated via JS -->
           </table>
@@ -288,13 +273,15 @@
     const errorMessage = document.getElementById('error-message');
     const notationOutput = document.getElementById('notation-output');
     const circuitContainer = document.getElementById('circuit-container');
+    const chkGateNames = document.getElementById('chk-gate-names');
+    const chkGateShapes = document.getElementById('chk-gate-shapes');
     const truthTable = document.getElementById('truth-table');
+    const truthTableContainer = document.getElementById('truth-table-container');
     const tableSummary = document.getElementById('table-summary');
     const chkIntermediate = document.getElementById('chk-intermediate');
     const chkPractice = document.getElementById('chk-practice');
     const practiceBar = document.getElementById('practice-bar');
     const practiceScore = document.getElementById('practice-score');
-    const copyToast = document.getElementById('copy-toast');
 
     // --- Application State ---
     let currentState = {
@@ -671,7 +658,7 @@
      * Converts AST into a layered DAG of gates and shared input rails, computes
      * orthogonal wire routing with junction dots, and generates clean SVG markup.
      */
-    function renderCircuitSvg(outputName, ast, variables) {
+    function renderCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true } = {}) {
       // 1. Collect all gate nodes (bottom-up) and assign depth levels
       const gateNodes = []; // { id, type, inputs: [ref], level, x, y }
       const nodeMap = new Map(); // canonicalKey -> ref { kind: 'INPUT'|'GATE', name?, gateIndex? }
@@ -839,12 +826,13 @@
         // Binary gates (AND, OR, XOR) have top pin (-11) and bottom pin (+11)
         const offsetY = pinIndex === 0 ? -11 : 11;
         // Slight inset for OR/XOR curved back edge so wire touches symbol cleanly
-        const insetX = gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0;
+        const insetX = showShapes ? (gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0) : 0;
         return { x: gate.x + insetX, y: gate.y + offsetY };
       }
 
       // Helper to get output pin coordinates of a gate
       function getGateOutputPin(gate) {
+        if (!showShapes) return { x: gate.x + GATE_W, y: gate.y };
         if (gate.type === 'NOT') {
           return { x: gate.x + 56, y: gate.y };
         }
@@ -982,13 +970,26 @@
         const { x, y, type } = gate;
         const top = y - GATE_H / 2;
 
-        if (type === 'AND') {
+        if (!showShapes) {
+          const colors = {
+            AND: ['#eff6ff', '#1e3a8a'], OR: ['#ecfdf5', '#065f46'],
+            XOR: ['#faf5ff', '#581c87'], NOT: ['#fff1f2', '#881337']
+          };
+          const [fill, textColor] = colors[type];
+          svgParts.push(`
+            <g class="gate-${type.toLowerCase()}">
+              <rect x="${x}" y="${top}" width="${GATE_W}" height="${GATE_H}" rx="6"
+                    fill="${fill}" stroke="#1e293b" stroke-width="2.2"/>
+              ${showNames ? `<text x="${x + GATE_W / 2}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${textColor}">${type}</text>` : ''}
+            </g>
+          `);
+        } else if (type === 'AND') {
           // IEEE D-shaped AND gate
           svgParts.push(`
             <g class="gate-and">
               <path d="M ${x} ${top} L ${x + 32} ${top} A 22 22 0 0 1 ${x + 32} ${top + GATE_H} L ${x} ${top + GATE_H} Z"
                     fill="#eff6ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 25}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#1e3a8a">AND</text>
+              ${showNames ? `<text x="${x + 25}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#1e3a8a">AND</text>` : ''}
             </g>
           `);
         } else if (type === 'OR') {
@@ -997,7 +998,7 @@
             <g class="gate-or">
               <path d="M ${x} ${top} C ${x + 22} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 22} ${top + GATE_H}, ${x} ${top + GATE_H} C ${x + 11} ${y + 10}, ${x + 11} ${y - 10}, ${x} ${top} Z"
                     fill="#ecfdf5" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 29}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065f46">OR</text>
+              ${showNames ? `<text x="${x + 29}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065f46">OR</text>` : ''}
             </g>
           `);
         } else if (type === 'XOR') {
@@ -1008,7 +1009,7 @@
                     fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
               <path d="M ${x + 1} ${top} C ${x + 23} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 23} ${top + GATE_H}, ${x + 1} ${top + GATE_H} C ${x + 12} ${y + 10}, ${x + 12} ${y - 10}, ${x + 1} ${top} Z"
                     fill="#faf5ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 30}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#581c87">XOR</text>
+              ${showNames ? `<text x="${x + 30}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#581c87">XOR</text>` : ''}
             </g>
           `);
         } else if (type === 'NOT') {
@@ -1018,7 +1019,7 @@
               <polygon points="${x},${top + 4} ${x},${top + GATE_H - 4} ${x + 46},${y}"
                        fill="#fff1f2" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
               <circle cx="${x + 51}" cy="${y}" r="5" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
-              <text x="${x + 16}" y="${y + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="#881337">NOT</text>
+              ${showNames ? `<text x="${x + 16}" y="${y + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="#881337">NOT</text>` : ''}
             </g>
           `);
         }
@@ -1069,6 +1070,7 @@
       const practiceMode = chkPractice.checked;
       const numVars = variables.length;
       const numRows = Math.pow(2, numVars);
+      truthTableContainer.classList.toggle('truth-table-scroll', numVars >= 3 && numVars <= 5);
 
       // Guardrail for massive expressions (> 5 variables -> > 32 rows)
       if (numVars > 5) {
@@ -1194,7 +1196,7 @@
 
         // Update all 3 panels
         updateNotationPanel(outputName, ast);
-        renderCircuitSvg(outputName, ast, variables);
+        updateCircuit();
         renderTruthTable();
       } catch (err) {
         errorBanner.classList.remove('hidden');
@@ -1203,6 +1205,17 @@
         exprInput.classList.add('border-rose-400', 'focus:border-rose-500');
       }
     }
+
+    function updateCircuit() {
+      if (!currentState.ast) return;
+      renderCircuitSvg(currentState.outputName, currentState.ast, currentState.variables, {
+        showNames: chkGateNames.checked,
+        showShapes: chkGateShapes.checked
+      });
+    }
+
+    chkGateNames.addEventListener('change', updateCircuit);
+    chkGateShapes.addEventListener('change', updateCircuit);
 
     // Live input listener
     exprInput.addEventListener('input', processExpression);
@@ -1214,28 +1227,11 @@
       processExpression();
     });
 
-    // Preset buttons
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        exprInput.value = btn.getAttribute('data-expr');
-        processExpression();
-      });
-    });
-
-    // Quick-insert buttons (inserts at cursor position)
-    document.querySelectorAll('.ins-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const snippet = btn.getAttribute('data-insert');
-        const start = exprInput.selectionStart ?? exprInput.value.length;
-        const end = exprInput.selectionEnd ?? exprInput.value.length;
-        const currentVal = exprInput.value;
-
-        exprInput.value = currentVal.slice(0, start) + snippet + currentVal.slice(end);
-        const newCursor = start + snippet.length;
-        exprInput.focus();
-        exprInput.setSelectionRange(newCursor, newCursor);
-        processExpression();
-      });
+    document.getElementById('preset-select').addEventListener('change', (event) => {
+      if (!event.target.value) return;
+      exprInput.value = event.target.value;
+      event.target.value = '';
+      processExpression();
     });
 
     // Random GCSE Expression Generator
@@ -1342,22 +1338,116 @@
       renderTruthTable();
     });
 
-    // Copy SVG to Clipboard (using textarea fallback for iFrame safety)
-    document.getElementById('btn-copy-svg').addEventListener('click', () => {
-      if (!currentState.lastGeneratedSvg) return;
-      const tempTextArea = document.createElement('textarea');
-      tempTextArea.value = currentState.lastGeneratedSvg;
-      tempTextArea.className = 'copy-buffer';
-      document.body.appendChild(tempTextArea);
-      tempTextArea.select();
+    function renderNotationSvg() {
+      const clone = notationOutput.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.cssText = 'position:fixed;left:-100000px;top:0;width:max-content;flex-wrap:nowrap';
+      document.body.appendChild(clone);
       try {
-        document.execCommand('copy');
-        copyToast.classList.remove('hidden');
-        setTimeout(() => copyToast.classList.add('hidden'), 2200);
-      } catch (err) {
-        console.error('Copy failed', err);
+        const bounds = clone.getBoundingClientRect();
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        const padding = 8;
+        svg.setAttribute('xmlns', ns);
+        svg.setAttribute('viewBox', `0 0 ${bounds.width + padding * 2} ${bounds.height + padding * 2}`);
+        svg.setAttribute('width', bounds.width + padding * 2);
+        svg.setAttribute('height', bounds.height + padding * 2);
+        clone.querySelectorAll('.bool-not').forEach(bar => {
+          const rect = bar.getBoundingClientRect();
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', rect.left - bounds.left + padding);
+          line.setAttribute('x2', rect.right - bounds.left + padding);
+          line.setAttribute('y1', rect.top - bounds.top + padding + 1);
+          line.setAttribute('y2', rect.top - bounds.top + padding + 1);
+          line.setAttribute('stroke', getComputedStyle(bar).borderTopColor);
+          line.setAttribute('stroke-width', '2');
+          svg.appendChild(line);
+        });
+        clone.querySelectorAll('.bool-var, .bool-op').forEach(span => {
+          const range = document.createRange();
+          range.selectNodeContents(span);
+          const rect = range.getBoundingClientRect();
+          const style = getComputedStyle(span);
+          const text = document.createElementNS(ns, 'text');
+          text.setAttribute('x', rect.left - bounds.left + padding);
+          text.setAttribute('y', rect.top - bounds.top + padding);
+          text.setAttribute('dominant-baseline', 'text-before-edge');
+          text.setAttribute('font-family', style.fontFamily);
+          text.setAttribute('font-size', style.fontSize);
+          text.setAttribute('font-style', style.fontStyle);
+          text.setAttribute('font-weight', style.fontWeight);
+          text.setAttribute('fill', style.color);
+          text.textContent = span.textContent;
+          svg.appendChild(text);
+        });
+        return new XMLSerializer().serializeToString(svg);
+      } finally {
+        clone.remove();
       }
-      document.body.removeChild(tempTextArea);
+    }
+
+    function svgToPng(svgMarkup) {
+      return new Promise((resolve, reject) => {
+        const svg = new DOMParser().parseFromString(svgMarkup, 'image/svg+xml').documentElement;
+        const viewBox = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+        const width = viewBox[2], height = viewBox[3];
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+        const image = new Image();
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(width * 2);
+            canvas.height = Math.ceil(height * 2);
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Could not create an image canvas.');
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not encode PNG.')), 'image/png');
+          } catch (error) {
+            reject(error);
+          }
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Could not render the SVG image.'));
+        };
+        image.src = url;
+      });
+    }
+
+    document.querySelectorAll('[data-copy-panel]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const panel = button.dataset.copyPanel;
+        const format = button.dataset.copyFormat;
+        const status = document.getElementById(`${panel}-copy-status`);
+        button.closest('details').open = false;
+        try {
+          if (!currentState.ast) throw new Error('Enter a valid expression first.');
+          if (!navigator.clipboard || !window.ClipboardItem) {
+            throw new Error('Image copying is not supported in this browser or context.');
+          }
+          const svg = panel === 'notation' ? renderNotationSvg() : currentState.lastGeneratedSvg;
+          if (format === 'png') {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': svgToPng(svg) })]);
+          } else {
+            const svgType = ClipboardItem.supports && ClipboardItem.supports('image/svg+xml')
+              ? 'image/svg+xml' : 'web image/svg+xml';
+            if (ClipboardItem.supports && !ClipboardItem.supports(svgType)) {
+              throw new Error('SVG copying is not supported in this browser.');
+            }
+            await navigator.clipboard.write([new ClipboardItem({
+              [svgType]: new Blob([svg], { type: 'image/svg+xml' }),
+              'text/plain': new Blob([svg], { type: 'text/plain' })
+            })]);
+          }
+          status.textContent = `${format.toUpperCase()} copied`;
+        } catch (error) {
+          status.textContent = `Copy failed: ${error.message}`;
+          console.error('Copy failed', error);
+        }
+      });
     });
 
     // Export / Download SVG File

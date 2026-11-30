@@ -6,29 +6,53 @@ const vm = require('node:vm');
 function createWorkbench() {
   const elements = new Map();
   const documentListeners = {};
+  const copyButtons = [];
+  const clipboardItems = [];
+  class ClipboardItem {
+    constructor(items) { this.items = items; }
+    static supports(type) { return type === 'web image/svg+xml'; }
+  }
   const selection = { rangeCount: 1, containsNode: () => false, getRangeAt: () => ({
     cloneContents: () => ({ textContent: '' })
   }) };
   function element(id) {
     if (!elements.has(id)) {
       const listeners = {};
+      const classes = new Set();
       elements.set(id, {
         value: '', checked: false, innerHTML: '', textContent: '', className: '',
-        classList: { add() {}, remove() {}, toggle() {} },
+        classList: {
+          add(...names) { names.forEach(name => classes.add(name)); },
+          remove(...names) { names.forEach(name => classes.delete(name)); },
+          toggle(name, force) {
+            const enabled = force === undefined ? !classes.has(name) : force;
+            if (enabled) classes.add(name); else classes.delete(name);
+          },
+          contains(name) { return classes.has(name); }
+        },
         addEventListener(type, handler) { listeners[type] = handler; },
-        dispatch(type, event = {}) { listeners[type](event); }
+        dispatch(type, event = {}) { return listeners[type](event); }
       });
     }
     return elements.get(id);
   }
 
+  for (const panel of ['notation', 'circuit']) {
+    for (const format of ['png', 'svg']) {
+      const button = element(`${panel}-${format}`);
+      button.dataset = { copyPanel: panel, copyFormat: format };
+      button.closest = () => ({ open: true });
+      copyButtons.push(button);
+    }
+  }
   const context = {
     document: {
-      getElementById: element, querySelectorAll: () => [],
+      getElementById: element, querySelectorAll: () => copyButtons,
       addEventListener(type, handler) { documentListeners[type] = handler; }
     },
-    window: { addEventListener() {}, getSelection: () => selection },
-    console
+    window: { addEventListener() {}, getSelection: () => selection, ClipboardItem },
+    navigator: { clipboard: { async write(items) { clipboardItems.push(...items); } } },
+    ClipboardItem, Blob, console
   };
   const html = fs.readFileSync('index.html', 'utf8');
   const script = html.slice(html.indexOf('  <script>') + 10, html.indexOf('  </script>'));
@@ -37,9 +61,81 @@ function createWorkbench() {
 
   element('expr-input').value = 'Q = (A AND B) OR NOT C';
   element('chk-intermediate').checked = true;
+  element('chk-gate-names').checked = true;
+  element('chk-gate-shapes').checked = true;
   vm.runInContext('processExpression()', context);
-  return { element, documentListeners, selection };
+  return { element, documentListeners, selection, context, clipboardItems };
 }
+
+test('truth table scrolling starts at three inputs and resets for smaller tables', () => {
+  const { element } = createWorkbench();
+  const container = element('truth-table-container');
+  assert.equal(container.classList.contains('truth-table-scroll'), true);
+  element('expr-input').value = 'Q = A AND B';
+  element('expr-input').dispatch('input');
+  assert.equal(container.classList.contains('truth-table-scroll'), false);
+  element('expr-input').value = 'Q = A AND B AND C AND D';
+  element('expr-input').dispatch('input');
+  assert.equal(container.classList.contains('truth-table-scroll'), true);
+});
+
+test('copy menus write the requested format and report clipboard failures', async () => {
+  const { element, context, clipboardItems } = createWorkbench();
+  vm.runInContext(`
+    renderNotationSvg = () => '<svg>notation</svg>';
+    svgToPng = svg => Promise.resolve(new Blob([svg], { type: 'image/png' }));
+  `, context);
+  for (const panel of ['notation', 'circuit']) {
+    await element(`${panel}-png`).dispatch('click');
+    let item = clipboardItems.pop();
+    const png = await item.items['image/png'];
+    assert.equal(png.type, 'image/png');
+    assert.match(await png.text(), panel === 'notation' ? /notation/ : /<svg/);
+    assert.equal(element(`${panel}-copy-status`).textContent, 'PNG copied');
+    await element(`${panel}-svg`).dispatch('click');
+    item = clipboardItems.pop();
+    assert.equal(item.items['web image/svg+xml'].type, 'image/svg+xml');
+    assert.match(await item.items['text/plain'].text(), panel === 'notation' ? /notation/ : /<svg/);
+    assert.equal(element(`${panel}-copy-status`).textContent, 'SVG copied');
+  }
+  context.navigator.clipboard.write = async () => { throw new Error('Permission denied'); };
+  context.console = { error() {} };
+  await element('notation-svg').dispatch('click');
+  assert.equal(element('notation-copy-status').textContent, 'Copy failed: Permission denied');
+});
+
+test('display style updates the circuit without resetting practice answers', () => {
+  const { element } = createWorkbench();
+  const table = element('truth-table');
+  element('chk-practice').checked = true;
+  element('chk-practice').dispatch('change');
+  clickCell(table, 0, 'output');
+  const names = element('chk-gate-names');
+  const shapes = element('chk-gate-shapes');
+  names.checked = false;
+  names.dispatch('change');
+  assert.doesNotMatch(element('circuit-container').innerHTML, />AND<\/text>/);
+  assert.equal(cell(table, 0, 'output').value, '0');
+  shapes.checked = false;
+  shapes.dispatch('change');
+  assert.match(element('circuit-container').innerHTML, /<g class="gate-and">\s*<rect/);
+  assert.equal(cell(table, 0, 'output').value, '0');
+});
+
+test('preset selection updates outputs and can be selected again', () => {
+  const { element } = createWorkbench();
+  const select = element('preset-select');
+  select.value = 'S = A XOR B';
+  select.dispatch('change', { target: select });
+  assert.equal(element('expr-input').value, 'S = A XOR B');
+  assert.equal(select.value, '');
+  assert.match(element('circuit-container').innerHTML, /class="gate-xor"/);
+  element('expr-input').value = 'Q = A';
+  element('expr-input').dispatch('input');
+  select.value = 'S = A XOR B';
+  select.dispatch('change', { target: select });
+  assert.match(element('circuit-container').innerHTML, /class="gate-xor"/);
+});
 
 function cell(table, row, column) {
   const match = table.innerHTML.match(new RegExp(

@@ -167,3 +167,33 @@ test('shared signals have visible junctions and connect to each gate input', () 
       segment.to.x === orGate.x + 5 && segment.to.y === orGate.y + offset));
   }
 });
+
+for (const showShapes of [true, false]) {
+  for (const showNames of [true, false]) {
+    test(`gate names ${showNames}, shapes ${showShapes}`, () => {
+      const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (NOT C XOR D)');
+      context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showNames, showShapes });
+      const svg = context.currentState.lastGeneratedSvg;
+      const { segments } = diagramGeometry(svg);
+
+      for (const type of ['and', 'or', 'not', 'xor']) {
+        const group = svg.match(new RegExp(`<g class="gate-${type}">([\\s\\S]*?)</g>`));
+        assert.ok(group, `${type} gate exists`);
+        assert.equal(/<text\b/.test(group[1]), showNames);
+        assert.equal(/<rect\b/.test(group[1]), !showShapes);
+        if (!showShapes) {
+          const rect = group[1].match(/<rect x="([\d.]+)" y="([\d.]+)" width="64" height="44" rx="6"/);
+          assert.ok(rect);
+          const x = Number(rect[1]), y = Number(rect[2]) + 22;
+          const inputYs = type === 'not' ? [y] : [y - 11, y + 11];
+          for (const inputY of inputYs) {
+            assert.ok(segments.some(s => s.to.x === x && s.to.y === inputY), `${type} input connected`);
+          }
+          assert.ok(segments.some(s => s.from.x === x + 64 && s.from.y === y), `${type} output connected`);
+        }
+      }
+      assert.match(svg, /class="input-pin"/);
+      assert.match(svg, /class="output-pin"/);
+    });
+  }
+}
