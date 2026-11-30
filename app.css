@@ -93,10 +93,12 @@ body {
   height: auto;
 }
 
-.truth-table-scroll {
-  flex: none;
-  max-height: 240px;
-  overflow-y: auto;
+#output-grid {
+  align-items: start;
+}
+
+#diagram-column, #truth-table-panel {
+  min-width: 0;
 }
 
 .copy-controls {

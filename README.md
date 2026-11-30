@@ -17,8 +17,8 @@ requires a secure context and clipboard permission. SVG clipboard support varies
 by browser and destination; browsers using the web custom SVG format also place
 the SVG source on the clipboard as plain text.
 
-Truth tables with three to five inputs scroll vertically; their header stays
-visible while scrolling.
+Truth tables scroll vertically when they would otherwise make the page taller
+than the available layout; their header stays visible while scrolling.
 
 Circuit wires use direct routes where clear and separate tracks around gates
 otherwise. At a crossing, a gap means the wires are not connected; a filled dot
@@ -26,7 +26,7 @@ marks a branch of the same signal.
 
 Use **Display style** below the circuit to toggle gate names and standard gate
 shapes. Both are enabled by default; disabling shapes uses rounded rectangles.
-The current display style is included when copying or exporting the SVG.
+The current display style is included when copying the diagram.
 
 After changing Tailwind classes, use the [standalone Tailwind CSS CLI
 v4.3.3](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.3)
@@ -39,6 +39,7 @@ tailwindcss -i input.css -o style.css --minify
 For development, add `--watch` to rebuild automatically. `input.css`
 explicitly scans `index.html`, including its JavaScript-generated classes; no
 `--content` argument or npm installation is needed. Deploy `index.html`,
-`style.css`, and `app.css` together. Custom styles are in `app.css`.
+`style.css`, `app.css`, and the favicon and manifest files together. Custom
+styles are in `app.css`.
 
 Run `node --test` to check circuit rendering and practice mode.

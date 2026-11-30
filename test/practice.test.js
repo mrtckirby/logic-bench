@@ -67,16 +67,25 @@ function createWorkbench() {
   return { element, documentListeners, selection, context, clipboardItems };
 }
 
-test('truth table scrolling starts at three inputs and resets for smaller tables', () => {
-  const { element } = createWorkbench();
+test('truth table height follows diagram and viewport rather than input count', () => {
+  const { element, context } = createWorkbench();
+  const diagram = element('diagram-column');
+  const panel = element('truth-table-panel');
   const container = element('truth-table-container');
-  assert.equal(container.classList.contains('truth-table-scroll'), true);
-  element('expr-input').value = 'Q = A AND B';
-  element('expr-input').dispatch('input');
-  assert.equal(container.classList.contains('truth-table-scroll'), false);
-  element('expr-input').value = 'Q = A AND B AND C AND D';
-  element('expr-input').dispatch('input');
-  assert.equal(container.classList.contains('truth-table-scroll'), true);
+  context.window.innerHeight = 800;
+  context.window.scrollY = 0;
+  container.style = {};
+  panel.getBoundingClientRect = () => ({ top: 200, bottom: 950 });
+  container.getBoundingClientRect = () => ({ top: 260, bottom: 900 });
+  diagram.getBoundingClientRect = () => ({ top: 200, bottom: 900 });
+  vm.runInContext('updateTruthTableHeight()', context);
+  assert.equal(container.style.maxHeight, '590px');
+  diagram.getBoundingClientRect = () => ({ top: 200, bottom: 650 });
+  vm.runInContext('updateTruthTableHeight()', context);
+  assert.equal(container.style.maxHeight, '470px');
+  context.window.innerHeight = 1200;
+  vm.runInContext('updateTruthTableHeight()', context);
+  assert.equal(container.style.maxHeight, '870px');
 });
 
 test('copy menus write the requested format and report clipboard failures', async () => {

@@ -22,6 +22,15 @@ vm.runInNewContext(`${parser}\n${canonicalKey}\n${circuitRenderer}`, context);
 const variable = name => ({ type: 'VAR', name });
 const and = { type: 'AND', left: variable('A'), right: variable('B') };
 
+test('larger gates use a compact layout for a short chain', () => {
+  const { ast, outputName } = context.parseExpression('Q = NOT NOT A');
+  context.renderCircuitSvg(outputName, ast, ['A']);
+  const svg = context.currentState.lastGeneratedSvg;
+  assert.equal((svg.match(/scale\(1\.5\)/g) || []).length, 2);
+  const width = Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
+  assert.ok(width < 514, `diagram width ${width} should be smaller than the previous layout`);
+});
+
 for (const [name, ast, variables] of [
   ['final output', and, ['A', 'B']],
   ['downstream gate', { type: 'OR', left: and, right: variable('C') }, ['A', 'B', 'C']]
@@ -31,8 +40,8 @@ for (const [name, ast, variables] of [
     const svg = context.currentState.lastGeneratedSvg;
     const gate = svg.match(/<g class="gate-and">\s*<path d="M ([\d.]+) ([\d.]+) L ([\d.]+) [\d.]+ A ([\d.]+) [\d.]+/);
     assert.ok(gate, 'AND gate path exists');
-    const [, , top, arcStart, radius] = gate.map(Number);
-    const tipX = arcStart + radius;
+    const [, left, top, arcStart, radius] = gate.map(Number);
+    const tipX = left + (arcStart + radius - left) * 1.5;
     const tipY = top + radius;
     assert.match(svg, new RegExp(`<path d="M ${tipX} ${tipY} L `));
   });
@@ -49,12 +58,13 @@ function diagramGeometry(svg) {
     }
   }
   const gates = [];
-  for (const match of svg.matchAll(/<g class="gate-(and|or|xor|not)">\s*<(?:path d="M |polygon points=")([\d.]+)[, ]([\d.]+)/g)) {
+  for (const match of svg.matchAll(/<g class="gate-(and|or|xor|not)">\s*<(?:path d="M ([\d.]+) ([\d.]+)|polygon points="([\d.]+),([\d.]+)|rect x="([\d.]+)" y="([\d.]+)")/g)) {
     const type = match[1];
+    const rectangular = match[6] !== undefined;
     gates.push({
       type,
-      x: Number(match[2]) + (type === 'xor' ? 6 : 0),
-      y: Number(match[3]) + (type === 'not' ? 18 : 22)
+      x: Number(match[2] ?? match[4] ?? match[6]) + (!rectangular && type === 'xor' ? 6 : 0),
+      y: Number(match[3] ?? match[5] ?? match[7]) + (!rectangular && type === 'not' ? 18 : 22)
     });
   }
   return { segments, gates };
@@ -66,9 +76,9 @@ for (const [expression, variables] of [
   ['Q = A OR (B AND (C XOR NOT D))', ['A', 'B', 'C', 'D']],
   ['Q = A AND A', ['A']]
 ]) {
-  test(`routes distinct nets around gates: ${expression}`, () => {
+  for (const showShapes of [true, false]) test(`routes distinct nets around gates (${showShapes ? 'symbols' : 'rectangles'}): ${expression}`, () => {
     const { ast, outputName } = context.parseExpression(expression);
-    context.renderCircuitSvg(outputName, ast, variables);
+    context.renderCircuitSvg(outputName, ast, variables, { showShapes });
     const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
     assert.ok(gates.length > 0);
     assert.ok(segments.length > 0);
@@ -77,7 +87,7 @@ for (const [expression, variables] of [
       const { from, to } = segment;
       assert.ok(from.x === to.x || from.y === to.y, 'wires are orthogonal');
       for (const gate of gates) {
-        const x1 = gate.x + 8, x2 = gate.x + 53, y1 = gate.y - 21, y2 = gate.y + 21;
+        const x1 = gate.x + 12, x2 = gate.x + 79.5, y1 = gate.y - 31.5, y2 = gate.y + 31.5;
         const crosses = from.y === to.y
           ? from.y > y1 && from.y < y2 && Math.max(from.x, to.x) > x1 && Math.min(from.x, to.x) < x2
           : from.x > x1 && from.x < x2 && Math.max(from.y, to.y) > y1 && Math.min(from.y, to.y) < y2;
@@ -125,8 +135,8 @@ test('half-adder routes each signal to the correct gate pins', () => {
     const [type, nets] = expected[index];
     assert.equal(gate.type, type);
     nets.forEach((net, pin) => {
-      const x = gate.x + (type === 'or' ? 5 : type === 'xor' ? -1 : 0);
-      const y = gate.y + (type === 'not' ? 0 : pin === 0 ? -11 : 11);
+      const x = gate.x + (type === 'or' ? 7.5 : type === 'xor' ? -1.5 : 0);
+      const y = gate.y + (type === 'not' ? 0 : pin === 0 ? -16.5 : 16.5);
       assert.ok(segments.some(s => s.net === net && s.to.x === x && s.to.y === y),
         `${net} must reach ${type} input ${pin}`);
     });
@@ -162,9 +172,9 @@ test('shared signals have visible junctions and connect to each gate input', () 
   assert.equal((svg.match(/<circle cx="[^"]+" cy="[^"]+" r="3.8"/g) || []).length, 1);
   const { segments, gates } = diagramGeometry(svg);
   const orGate = gates[1];
-  for (const offset of [-11, 11]) {
+  for (const offset of [-16.5, 16.5]) {
     assert.ok(segments.some(segment => segment.net === 'G0' &&
-      segment.to.x === orGate.x + 5 && segment.to.y === orGate.y + offset));
+      segment.to.x === orGate.x + 7.5 && segment.to.y === orGate.y + offset));
   }
 });
 
@@ -185,11 +195,11 @@ for (const showShapes of [true, false]) {
           const rect = group[1].match(/<rect x="([\d.]+)" y="([\d.]+)" width="64" height="44" rx="6"/);
           assert.ok(rect);
           const x = Number(rect[1]), y = Number(rect[2]) + 22;
-          const inputYs = type === 'not' ? [y] : [y - 11, y + 11];
+          const inputYs = type === 'not' ? [y] : [y - 16.5, y + 16.5];
           for (const inputY of inputYs) {
             assert.ok(segments.some(s => s.to.x === x && s.to.y === inputY), `${type} input connected`);
           }
-          assert.ok(segments.some(s => s.from.x === x + 64 && s.from.y === y), `${type} output connected`);
+          assert.ok(segments.some(s => s.from.x === x + 96 && s.from.y === y), `${type} output connected`);
         }
       }
       assert.match(svg, /class="input-pin"/);
