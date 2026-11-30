@@ -52,25 +52,14 @@
           <span class="text-xs font-normal text-slate-500 hidden sm:inline">(Supports <code class="bg-slate-100 px-1 rounded">AND</code>, <code class="bg-slate-100 px-1 rounded">OR</code>, <code class="bg-slate-100 px-1 rounded">NOT</code>, <code class="bg-slate-100 px-1 rounded">XOR</code> or symbols <code class="bg-slate-100 px-1 rounded">. + ! ^</code>)</span>
         </label>
 
-        <!-- Presets Bar -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-medium text-slate-500 mr-1">GCSE Presets:</span>
-          <button data-expr="Q = (A AND B) OR NOT C" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Security Alarm
-          </button>
-          <button data-expr="S = A XOR B" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Half Adder Sum
-          </button>
-          <button data-expr="Q = NOT (A OR B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            De Morgan (NOR)
-          </button>
-          <button data-expr="Q = (A AND NOT B) OR (NOT A AND B)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            XOR Equivalent
-          </button>
-          <button data-expr="Y = NOT ((A AND B) OR C)" class="preset-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 transition cursor-pointer">
-            Nested Overbar
-          </button>
-        </div>
+        <select id="preset-select" aria-label="GCSE Presets" class="text-xs bg-slate-100 text-slate-700 font-medium px-2.5 py-1 rounded-md border border-slate-200 cursor-pointer">
+          <option value="">GCSE Presets</option>
+          <option value="Q = (A AND B) OR NOT C">Security Alarm</option>
+          <option value="S = A XOR B">Half Adder Sum</option>
+          <option value="Q = NOT (A OR B)">De Morgan (NOR)</option>
+          <option value="Q = (A AND NOT B) OR (NOT A AND B)">XOR Equivalent</option>
+          <option value="Y = NOT ((A AND B) OR C)">Nested Overbar</option>
+        </select>
       </div>
 
       <!-- Main Input Box -->
@@ -89,29 +78,8 @@
         </button>
       </div>
 
-      <!-- Quick-Insert Toolbar -->
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-medium text-slate-500 mr-1">Insert:</span>
-          <!-- Variables -->
-          <button data-insert="A" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">A</button>
-          <button data-insert="B" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">B</button>
-          <button data-insert="C" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">C</button>
-          <button data-insert="D" class="ins-btn font-mono-code text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-md cursor-pointer">D</button>
-          <span class="text-slate-300 mx-0.5">|</span>
-          <!-- Operators -->
-          <button data-insert=" AND " class="ins-btn font-mono-code text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1.5 rounded-md cursor-pointer">AND (·)</button>
-          <button data-insert=" OR " class="ins-btn font-mono-code text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-2.5 py-1.5 rounded-md cursor-pointer">OR (+)</button>
-          <button data-insert="NOT " class="ins-btn font-mono-code text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 px-2.5 py-1.5 rounded-md cursor-pointer">NOT (‾)</button>
-          <button data-insert=" XOR " class="ins-btn font-mono-code text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-2.5 py-1.5 rounded-md cursor-pointer">XOR (⊕)</button>
-          <span class="text-slate-300 mx-0.5">|</span>
-          <button data-insert="(" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">(</button>
-          <button data-insert=")" class="ins-btn font-mono-code text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">)</button>
-        </div>
-
-        <div class="text-xs text-slate-500">
+      <div class="mt-3 text-xs text-slate-500">
           Precedence: <span class="font-medium text-slate-700">Brackets &gt; NOT &gt; AND &gt; XOR &gt; OR</span>
-        </div>
       </div>
 
       <!-- Error Banner (Hidden when valid) -->
@@ -180,7 +148,7 @@
           </div>
 
           <!-- Responsive SVG Container -->
-          <div id="circuit-container" class="flex-1 min-h-[300px] schematic-grid rounded-lg border border-slate-200 flex items-center justify-center p-3 overflow-auto">
+          <div id="circuit-container" class="flex-1 min-h-[300px] rounded-lg border border-slate-200 flex items-center justify-center p-3 overflow-auto">
             <!-- SVG injected here -->
           </div>
 
@@ -204,7 +172,13 @@
                 XOR
               </span>
             </div>
-            <span>Inputs share vertical bus rails on the left</span>
+            <details class="display-style">
+              <summary>Display style</summary>
+              <div class="display-style-options">
+                <label><input id="chk-gate-names" type="checkbox" checked> Show logic gate names</label>
+                <label><input id="chk-gate-shapes" type="checkbox" checked> Show logic gate shapes</label>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -288,6 +262,8 @@
     const errorMessage = document.getElementById('error-message');
     const notationOutput = document.getElementById('notation-output');
     const circuitContainer = document.getElementById('circuit-container');
+    const chkGateNames = document.getElementById('chk-gate-names');
+    const chkGateShapes = document.getElementById('chk-gate-shapes');
     const truthTable = document.getElementById('truth-table');
     const tableSummary = document.getElementById('table-summary');
     const chkIntermediate = document.getElementById('chk-intermediate');
@@ -671,7 +647,7 @@
      * Converts AST into a layered DAG of gates and shared input rails, computes
      * orthogonal wire routing with junction dots, and generates clean SVG markup.
      */
-    function renderCircuitSvg(outputName, ast, variables) {
+    function renderCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true } = {}) {
       // 1. Collect all gate nodes (bottom-up) and assign depth levels
       const gateNodes = []; // { id, type, inputs: [ref], level, x, y }
       const nodeMap = new Map(); // canonicalKey -> ref { kind: 'INPUT'|'GATE', name?, gateIndex? }
@@ -839,12 +815,13 @@
         // Binary gates (AND, OR, XOR) have top pin (-11) and bottom pin (+11)
         const offsetY = pinIndex === 0 ? -11 : 11;
         // Slight inset for OR/XOR curved back edge so wire touches symbol cleanly
-        const insetX = gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0;
+        const insetX = showShapes ? (gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0) : 0;
         return { x: gate.x + insetX, y: gate.y + offsetY };
       }
 
       // Helper to get output pin coordinates of a gate
       function getGateOutputPin(gate) {
+        if (!showShapes) return { x: gate.x + GATE_W, y: gate.y };
         if (gate.type === 'NOT') {
           return { x: gate.x + 56, y: gate.y };
         }
@@ -982,13 +959,26 @@
         const { x, y, type } = gate;
         const top = y - GATE_H / 2;
 
-        if (type === 'AND') {
+        if (!showShapes) {
+          const colors = {
+            AND: ['#eff6ff', '#1e3a8a'], OR: ['#ecfdf5', '#065f46'],
+            XOR: ['#faf5ff', '#581c87'], NOT: ['#fff1f2', '#881337']
+          };
+          const [fill, textColor] = colors[type];
+          svgParts.push(`
+            <g class="gate-${type.toLowerCase()}">
+              <rect x="${x}" y="${top}" width="${GATE_W}" height="${GATE_H}" rx="6"
+                    fill="${fill}" stroke="#1e293b" stroke-width="2.2"/>
+              ${showNames ? `<text x="${x + GATE_W / 2}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${textColor}">${type}</text>` : ''}
+            </g>
+          `);
+        } else if (type === 'AND') {
           // IEEE D-shaped AND gate
           svgParts.push(`
             <g class="gate-and">
               <path d="M ${x} ${top} L ${x + 32} ${top} A 22 22 0 0 1 ${x + 32} ${top + GATE_H} L ${x} ${top + GATE_H} Z"
                     fill="#eff6ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 25}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#1e3a8a">AND</text>
+              ${showNames ? `<text x="${x + 25}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#1e3a8a">AND</text>` : ''}
             </g>
           `);
         } else if (type === 'OR') {
@@ -997,7 +987,7 @@
             <g class="gate-or">
               <path d="M ${x} ${top} C ${x + 22} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 22} ${top + GATE_H}, ${x} ${top + GATE_H} C ${x + 11} ${y + 10}, ${x + 11} ${y - 10}, ${x} ${top} Z"
                     fill="#ecfdf5" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 29}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065f46">OR</text>
+              ${showNames ? `<text x="${x + 29}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065f46">OR</text>` : ''}
             </g>
           `);
         } else if (type === 'XOR') {
@@ -1008,7 +998,7 @@
                     fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
               <path d="M ${x + 1} ${top} C ${x + 23} ${top}, ${x + 46} ${top + 5}, ${x + 64} ${y} C ${x + 46} ${top + GATE_H - 5}, ${x + 23} ${top + GATE_H}, ${x + 1} ${top + GATE_H} C ${x + 12} ${y + 10}, ${x + 12} ${y - 10}, ${x + 1} ${top} Z"
                     fill="#faf5ff" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-              <text x="${x + 30}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#581c87">XOR</text>
+              ${showNames ? `<text x="${x + 30}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#581c87">XOR</text>` : ''}
             </g>
           `);
         } else if (type === 'NOT') {
@@ -1018,7 +1008,7 @@
               <polygon points="${x},${top + 4} ${x},${top + GATE_H - 4} ${x + 46},${y}"
                        fill="#fff1f2" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
               <circle cx="${x + 51}" cy="${y}" r="5" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
-              <text x="${x + 16}" y="${y + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="#881337">NOT</text>
+              ${showNames ? `<text x="${x + 16}" y="${y + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="#881337">NOT</text>` : ''}
             </g>
           `);
         }
@@ -1194,7 +1184,7 @@
 
         // Update all 3 panels
         updateNotationPanel(outputName, ast);
-        renderCircuitSvg(outputName, ast, variables);
+        updateCircuit();
         renderTruthTable();
       } catch (err) {
         errorBanner.classList.remove('hidden');
@@ -1203,6 +1193,17 @@
         exprInput.classList.add('border-rose-400', 'focus:border-rose-500');
       }
     }
+
+    function updateCircuit() {
+      if (!currentState.ast) return;
+      renderCircuitSvg(currentState.outputName, currentState.ast, currentState.variables, {
+        showNames: chkGateNames.checked,
+        showShapes: chkGateShapes.checked
+      });
+    }
+
+    chkGateNames.addEventListener('change', updateCircuit);
+    chkGateShapes.addEventListener('change', updateCircuit);
 
     // Live input listener
     exprInput.addEventListener('input', processExpression);
@@ -1214,28 +1215,11 @@
       processExpression();
     });
 
-    // Preset buttons
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        exprInput.value = btn.getAttribute('data-expr');
-        processExpression();
-      });
-    });
-
-    // Quick-insert buttons (inserts at cursor position)
-    document.querySelectorAll('.ins-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const snippet = btn.getAttribute('data-insert');
-        const start = exprInput.selectionStart ?? exprInput.value.length;
-        const end = exprInput.selectionEnd ?? exprInput.value.length;
-        const currentVal = exprInput.value;
-
-        exprInput.value = currentVal.slice(0, start) + snippet + currentVal.slice(end);
-        const newCursor = start + snippet.length;
-        exprInput.focus();
-        exprInput.setSelectionRange(newCursor, newCursor);
-        processExpression();
-      });
+    document.getElementById('preset-select').addEventListener('change', (event) => {
+      if (!event.target.value) return;
+      exprInput.value = event.target.value;
+      event.target.value = '';
+      processExpression();
     });
 
     // Random GCSE Expression Generator

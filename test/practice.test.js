@@ -37,9 +37,44 @@ function createWorkbench() {
 
   element('expr-input').value = 'Q = (A AND B) OR NOT C';
   element('chk-intermediate').checked = true;
+  element('chk-gate-names').checked = true;
+  element('chk-gate-shapes').checked = true;
   vm.runInContext('processExpression()', context);
   return { element, documentListeners, selection };
 }
+
+test('display style updates the circuit without resetting practice answers', () => {
+  const { element } = createWorkbench();
+  const table = element('truth-table');
+  element('chk-practice').checked = true;
+  element('chk-practice').dispatch('change');
+  clickCell(table, 0, 'output');
+  const names = element('chk-gate-names');
+  const shapes = element('chk-gate-shapes');
+  names.checked = false;
+  names.dispatch('change');
+  assert.doesNotMatch(element('circuit-container').innerHTML, />AND<\/text>/);
+  assert.equal(cell(table, 0, 'output').value, '0');
+  shapes.checked = false;
+  shapes.dispatch('change');
+  assert.match(element('circuit-container').innerHTML, /<g class="gate-and">\s*<rect/);
+  assert.equal(cell(table, 0, 'output').value, '0');
+});
+
+test('preset selection updates outputs and can be selected again', () => {
+  const { element } = createWorkbench();
+  const select = element('preset-select');
+  select.value = 'S = A XOR B';
+  select.dispatch('change', { target: select });
+  assert.equal(element('expr-input').value, 'S = A XOR B');
+  assert.equal(select.value, '');
+  assert.match(element('circuit-container').innerHTML, /class="gate-xor"/);
+  element('expr-input').value = 'Q = A';
+  element('expr-input').dispatch('input');
+  select.value = 'S = A XOR B';
+  select.dispatch('change', { target: select });
+  assert.match(element('circuit-container').innerHTML, /class="gate-xor"/);
+});
 
 function cell(table, row, column) {
   const match = table.innerHTML.match(new RegExp(

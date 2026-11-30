@@ -16,6 +16,10 @@ Circuit wires use direct routes where clear and separate tracks around gates
 otherwise. At a crossing, a gap means the wires are not connected; a filled dot
 marks a branch of the same signal.
 
+Use **Display style** below the circuit to toggle gate names and standard gate
+shapes. Both are enabled by default; disabling shapes uses rounded rectangles.
+The current display style is included when copying or exporting the SVG.
+
 After changing Tailwind classes, use the [standalone Tailwind CSS CLI
 v4.3.3](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.3)
 from the repository directory to regenerate the stylesheet:

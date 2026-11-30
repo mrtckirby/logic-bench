@@ -59,10 +59,33 @@ body {
   border-top-color: currentColor;
 }
 
-.schematic-grid {
-  background-color: #ffffff;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-  background-size: 16px 16px;
+.display-style {
+  position: relative;
+}
+
+.display-style summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.display-style-options {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 1;
+  width: max-content;
+  padding: 8px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #0002;
+}
+
+.display-style-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
 }
 
 #circuit-container svg {
