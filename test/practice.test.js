@@ -35,6 +35,8 @@ function createWorkbench() {
         dispatch(type, event = {}) { return listeners[type](event); },
         setAttribute() {},
         focus() {},
+        querySelector() { return null; },
+        querySelectorAll() { return []; },
         getBoundingClientRect() { return { top: 0, bottom: 0 }; }
       });
     }
@@ -63,6 +65,19 @@ function createWorkbench() {
     addEventListener(type, handler) { windowListeners[type] = handler; },
     getSelection: () => selection
   };
+  const gateButtons = ['AND', 'OR', 'XOR', 'NOT'].map(gate => {
+    const listeners = {};
+    return {
+      dataset: { gate },
+      getAttribute: name => (name === 'data-gate' ? gate : null),
+      addEventListener(type, handler) { listeners[type] = handler; },
+      dispatch(type, event = {}) { return listeners[type](event); },
+      focus() {}
+    };
+  });
+  element('gate-palette').querySelectorAll = () => gateButtons;
+  element('gate-palette').querySelector = () => gateButtons[0];
+
   const context = loadModules(undefined, sandbox);
 
   element('expr-input').value = 'Q = (A AND B) OR NOT C';
@@ -70,7 +85,25 @@ function createWorkbench() {
   element('chk-gate-names').checked = true;
   element('chk-gate-shapes').checked = true;
   windowListeners['DOMContentLoaded']();
-  return { element, documentListeners, selection, context, clipboardItems, LB: context.LogicBench };
+  return { element, documentListeners, selection, context, clipboardItems, gateButtons, LB: context.LogicBench };
+}
+
+function switchToGates(element) {
+  // Dispatching the activity change creates the question directly; clicking the
+  // practice tab first would advance the deterministic question index.
+  const activity = element('practice-activity');
+  activity.value = 'gates';
+  activity.dispatch('change');
+}
+
+function clickBlankGate(element, index, key) {
+  const gateEl = { getAttribute: () => String(index) };
+  const event = {
+    target: { closest: selector => (selector === '.gate-blank' ? gateEl : null) },
+    preventDefault() {}, clientX: 10, clientY: 20
+  };
+  if (key) event.key = key;
+  element('practice-circuit').dispatch(key ? 'keydown' : 'click', event);
 }
 
 test('truth table height follows diagram and viewport rather than input count', () => {
@@ -229,6 +262,51 @@ test('blank column options change which cells are scored', () => {
   assert.doesNotMatch(table.innerHTML, /practice-cell/);
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 0 / 0');
+});
+
+test('gate-picking blanks gates, assigns via palette and scores', () => {
+  const { element, LB, gateButtons } = createWorkbench();
+  switchToGates(element);
+
+  // GCSE pool[0] = Q = (A AND B) OR NOT C -> gates AND, NOT, OR, all blanked
+  const circuit = element('practice-circuit');
+  assert.equal((circuit.innerHTML.match(/class="gate-blank"/g) || []).length, 3);
+  assert.equal(element('practice-table-panel').classList.contains('lg:col-span-12'), true);
+  assert.match(element('practice-table').innerHTML, /<thead/); // reference table shown
+
+  // Palette opens on click and assigns a gate type
+  clickBlankGate(element, 0);
+  assert.equal(element('gate-palette').classList.contains('hidden'), false);
+  gateButtons[0].dispatch('click'); // AND (correct for gate 0)
+  assert.equal(element('gate-palette').classList.contains('hidden'), true);
+  assert.equal(LB.practice.state.gateGuesses[0], 'AND');
+
+  // Keyboard access opens the palette too
+  clickBlankGate(element, 1, 'Enter');
+  assert.equal(element('gate-palette').classList.contains('hidden'), false);
+  gateButtons[1].dispatch('click'); // OR (wrong for gate 1, a NOT)
+  assert.equal(LB.practice.state.gateGuesses[1], 'OR');
+
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 1 / 3');
+  assert.match(circuit.innerHTML, /fill="#d1fae5"/); // correct gate marked green
+  assert.match(circuit.innerHTML, /fill="#ffe4e6"/); // wrong/unanswered marked red
+
+  element('btn-reveal-answers').dispatch('click');
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 3 / 3');
+});
+
+test('gate palette closes on escape and outside clicks', () => {
+  const { element, documentListeners } = createWorkbench();
+  switchToGates(element);
+  clickBlankGate(element, 0);
+  assert.equal(element('gate-palette').classList.contains('hidden'), false);
+  documentListeners.keydown({ key: 'Escape' });
+  assert.equal(element('gate-palette').classList.contains('hidden'), true);
+  clickBlankGate(element, 0);
+  documentListeners.click({ target: { closest: () => null } });
+  assert.equal(element('gate-palette').classList.contains('hidden'), true);
 });
 
 test('tier selection switches the question pool', () => {

@@ -10,8 +10,8 @@ window.LogicBench = window.LogicBench || {};
  * Converts AST into a layered DAG of gates and shared input rails, computes
  * orthogonal wire routing with junction dots, and generates clean SVG markup.
  */
-function buildCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true } = {}) {
-  // 1. Collect all gate nodes (bottom-up) and assign depth levels
+function analyzeGates(ast) {
+  // Collect all gate nodes (bottom-up) and assign depth levels
   const gateNodes = []; // { id, type, inputs: [ref], level, x, y }
   const nodeMap = new Map(); // canonicalKey -> ref { kind: 'INPUT'|'GATE', name?, gateIndex? }
 
@@ -58,6 +58,11 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
   }
 
   const rootRef = buildDag(ast);
+  return { gateNodes, rootRef };
+}
+
+function buildCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true, practice = null } = {}) {
+  const { gateNodes, rootRef } = analyzeGates(ast);
 
   // 2. Layout Geometry Constants
   const GATE_SCALE = 1.5;
@@ -324,12 +329,30 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
   });
 
   // Render authentic IEEE Logic Gate symbols
-  gateNodes.forEach(gate => {
+  gateNodes.forEach((gate, gateIndex) => {
     const { x, y, type } = gate;
     const top = y - 22;
-    svgParts.push(`<g transform="translate(${x} ${y}) scale(${GATE_SCALE}) translate(${-x} ${-y})">`);
+    const blank = practice && practice.blanks.has(gateIndex);
+    const blankAttrs = blank
+      ? ` class="gate-blank" data-gate-index="${gateIndex}" tabindex="0" role="button" aria-label="Missing gate: choose its type"`
+      : '';
+    svgParts.push(`<g transform="translate(${x} ${y}) scale(${GATE_SCALE}) translate(${-x} ${-y})"${blankAttrs}>`);
 
-    if (!showShapes) {
+    if (blank) {
+      const guess = practice.guesses[gateIndex];
+      let fill = '#ffffff', stroke = '#64748b', textColor = '#475569';
+      if (practice.checked) {
+        const correct = guess === type;
+        fill = correct ? '#d1fae5' : '#ffe4e6';
+        stroke = correct ? '#059669' : '#e11d48';
+        textColor = correct ? '#065f46' : '#9f1239';
+      }
+      svgParts.push(`
+        <rect x="${x}" y="${top}" width="64" height="44" rx="6"
+              fill="${fill}" stroke="${stroke}" stroke-width="${STROKE_WIDTH / GATE_SCALE}" stroke-dasharray="5 3"/>
+        <text x="${x + 32}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${textColor}">${guess || '?'}</text>
+      `);
+    } else if (!showShapes) {
       const colors = {
         AND: ['#eff6ff', '#1e3a8a'], OR: ['#ecfdf5', '#065f46'],
         XOR: ['#faf5ff', '#581c87'], NOT: ['#fff1f2', '#881337']
@@ -410,5 +433,5 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     dom.circuitContainer.innerHTML = svg;
   }
 
-  LB.circuit = { buildCircuitSvg, render };
+  LB.circuit = { analyzeGates, buildCircuitSvg, render };
 })(window.LogicBench);
