@@ -12,6 +12,10 @@ Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
 their appearance can depend on the destination font.
 
+Circuit wires use direct routes where clear and separate tracks around gates
+otherwise. At a crossing, a gap means the wires are not connected; a filled dot
+marks a branch of the same signal.
+
 After changing Tailwind classes, use the [standalone Tailwind CSS CLI
 v4.3.3](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.3)
 from the repository directory to regenerate the stylesheet:
