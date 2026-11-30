@@ -20,11 +20,12 @@ window.LogicBench = window.LogicBench || {};
     truthTableContainer: document.getElementById('truth-table-container'),
     tableSummary: document.getElementById('table-summary'),
     chkIntermediate: document.getElementById('chk-intermediate'),
-    chkPractice: document.getElementById('chk-practice'),
-    practiceBar: document.getElementById('practice-bar'),
-    practiceScore: document.getElementById('practice-score'),
     diagramColumn: document.getElementById('diagram-column'),
-    truthTablePanel: document.getElementById('truth-table-panel')
+    truthTablePanel: document.getElementById('truth-table-panel'),
+    tabExplore: document.getElementById('tab-explore'),
+    tabPractice: document.getElementById('tab-practice'),
+    exploreView: document.getElementById('explore-view'),
+    practiceView: document.getElementById('practice-view')
   };
 
   // --- Application State ---
@@ -33,8 +34,6 @@ window.LogicBench = window.LogicBench || {};
     ast: null,
     variables: [],
     subExpressions: [], // Ordered bottom-up list of unique non-leaf AST nodes
-    practiceGuesses: {}, // Map of row and column keys to 0 or 1
-    practiceChecked: false,
     lastGeneratedSvg: ''
   };
 
@@ -64,14 +63,10 @@ window.LogicBench = window.LogicBench || {};
       dom.exprInput.classList.remove('border-rose-400', 'focus:border-rose-500');
       dom.exprInput.classList.add('border-slate-300', 'focus:border-indigo-600');
 
-      // Reset practice guesses when expression changes
       state.outputName = outputName;
       state.ast = ast;
       state.variables = variables;
       state.subExpressions = intermediateExprs;
-      state.practiceGuesses = {};
-      state.practiceChecked = false;
-      dom.practiceScore.textContent = '';
 
       // Update all 3 panels
       updateNotationPanel(outputName, ast);
@@ -105,82 +100,24 @@ window.LogicBench = window.LogicBench || {};
     processExpression();
   });
 
-  // Truth Table Toggles
+  // Truth Table Toggle
   dom.chkIntermediate.addEventListener('change', () => {
-    state.practiceChecked = false;
-    dom.practiceScore.textContent = '';
     LB.truthTable.render(ctx);
   });
 
-  dom.chkPractice.addEventListener('change', () => {
-    const isPractice = dom.chkPractice.checked;
-    dom.practiceBar.classList.toggle('hidden', !isPractice);
-    state.practiceGuesses = {};
-    state.practiceChecked = false;
-    dom.practiceScore.textContent = '';
-    LB.truthTable.render(ctx);
-  });
-
-  // Delegate clicks on Practice Mode cells
-  dom.truthTable.addEventListener('click', (e) => {
-    const cell = e.target.closest('.practice-cell');
-    if (!cell) return;
-
-    const rowIdx = Number(cell.getAttribute('data-row'));
-    const key = `${rowIdx}:${cell.getAttribute('data-column')}`;
-    const currentGuess = state.practiceGuesses[key];
-
-    // Cycle: undefined/? -> 0 -> 1 -> 0
-    const nextGuess = (currentGuess === undefined || currentGuess === null)
-      ? 0
-      : (currentGuess === 0 ? 1 : 0);
-
-    state.practiceGuesses[key] = nextGuess;
-    state.practiceChecked = false;
-    dom.practiceScore.textContent = '';
-    LB.truthTable.render(ctx);
-  });
-
-  // Reset Practice Mode
-  document.getElementById('btn-reset-practice').addEventListener('click', () => {
-    state.practiceGuesses = {};
-    state.practiceChecked = false;
-    dom.practiceScore.textContent = '';
-    LB.truthTable.render(ctx);
-  });
-
-  // Check Answers in Practice Mode
-  document.getElementById('btn-check-answers').addEventListener('click', () => {
-    if (!state.ast) return;
-    const numVars = state.variables.length;
-    const numRows = Math.pow(2, numVars);
-    const columns = dom.chkIntermediate.checked ? state.subExpressions : [];
-    const totalCells = numRows * (columns.length + 1);
-    let correctCount = 0;
-
-    for (let r = 0; r < numRows; r++) {
-      const env = {};
-      state.variables.forEach((v, idx) => {
-        env[v] = (r >> (numVars - 1 - idx)) & 1;
-      });
-      columns.forEach((node, index) => {
-        if (state.practiceGuesses[`${r}:${index}`] === LB.algebra.evaluateAst(node, env)) {
-          correctCount++;
-        }
-      });
-      if (state.practiceGuesses[`${r}:output`] === LB.algebra.evaluateAst(state.ast, env)) {
-        correctCount++;
-      }
+  // Mode Tabs
+  function setMode(mode) {
+    dom.exploreView.classList.toggle('hidden', mode !== 'explore');
+    dom.practiceView.classList.toggle('hidden', mode !== 'practice');
+    dom.tabExplore.setAttribute('aria-selected', mode === 'explore');
+    dom.tabPractice.setAttribute('aria-selected', mode === 'practice');
+    if (mode === 'practice' && !LB.practice.state.question) {
+      LB.practice.newQuestion();
     }
+  }
 
-    state.practiceChecked = true;
-    dom.practiceScore.textContent = `Score: ${correctCount} / ${totalCells}`;
-    dom.practiceScore.className = correctCount === totalCells
-      ? 'text-xs font-bold text-emerald-700'
-      : 'text-xs font-bold text-amber-800';
-
-    LB.truthTable.render(ctx);
-  });
+  dom.tabExplore.addEventListener('click', () => setMode('explore'));
+  dom.tabPractice.addEventListener('click', () => setMode('practice'));
 
   function updateTruthTableHeight() {
     const diagram = dom.diagramColumn.getBoundingClientRect();
@@ -198,6 +135,7 @@ window.LogicBench = window.LogicBench || {};
   window.addEventListener('DOMContentLoaded', () => {
     processExpression();
     LB.clipboard.init(ctx);
+    LB.practice.init();
     const observer = new ResizeObserver(updateTruthTableHeight);
     observer.observe(dom.diagramColumn);
     observer.observe(dom.truthTablePanel);
@@ -207,5 +145,5 @@ window.LogicBench = window.LogicBench || {};
   });
 
   // Exposed for tests and practice-mode modules.
-  LB.app = { ctx, processExpression, updateTruthTableHeight };
+  LB.app = { ctx, processExpression, updateTruthTableHeight, setMode };
 })(window.LogicBench);

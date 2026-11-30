@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const MODULES = ['parser.js', 'algebra.js', 'circuit.js', 'truth-table.js', 'clipboard.js', 'main.js'];
+const MODULES = ['parser.js', 'algebra.js', 'circuit.js', 'truth-table.js', 'clipboard.js', 'practice.js', 'main.js'];
 
 function loadModules(files = MODULES, sandbox = {}) {
   sandbox.window = sandbox;

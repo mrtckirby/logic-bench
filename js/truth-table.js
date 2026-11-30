@@ -6,11 +6,11 @@ window.LogicBench = window.LogicBench || {};
 // 5. INTERACTIVE TRUTH TABLE ENGINE (WITH INTERMEDIATE & PRACTICE MODES)
 // ============================================================================
 
-function renderPracticeCell(ctx, row, column, actual) {
-  const guess = ctx.state.practiceGuesses[`${row}:${column}`];
+function renderPracticeCell(practice, row, column, actual) {
+  const guess = practice.guesses[`${row}:${column}`];
   let cellClasses = 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer select-none';
 
-  if (ctx.state.practiceChecked) {
+  if (practice.checked) {
     cellClasses = guess === actual
       ? 'bg-emerald-100 text-emerald-900 font-bold cursor-pointer select-none'
       : 'bg-rose-100 text-rose-900 font-bold cursor-pointer select-none';
@@ -23,13 +23,14 @@ function renderPracticeCell(ctx, row, column, actual) {
   return `<td data-row="${row}" data-column="${column}" class="practice-cell py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${guess ?? '?'}</td>`;
 }
 
-function render(ctx) {
+function render(ctx, practice = null) {
   const { outputName, ast, variables, subExpressions } = ctx.state;
   const { dom } = ctx;
   if (!ast) return;
 
-  const showIntermediate = dom.chkIntermediate.checked;
-  const practiceMode = dom.chkPractice.checked;
+  // In practice mode intermediate columns are always present; blankIntermediate
+  // controls whether they are question cells or revealed values.
+  const showIntermediate = practice ? true : dom.chkIntermediate.checked;
   const numVars = variables.length;
   const numRows = Math.pow(2, numVars);
 
@@ -94,8 +95,8 @@ function render(ctx) {
     if (showIntermediate && subExpressions.length > 0) {
       subExpressions.forEach((subNode, index) => {
         const val = LB.algebra.evaluateAst(subNode, env);
-        if (practiceMode) {
-          tbodyHtml += renderPracticeCell(ctx, r, index, val);
+        if (practice && practice.blankIntermediate) {
+          tbodyHtml += renderPracticeCell(practice, r, index, val);
         } else {
           const valStyle = val === 1 ? 'text-slate-700 font-medium' : 'text-slate-400';
           tbodyHtml += `<td class="py-2 px-3 border-r border-slate-200 bg-slate-50/50 ${valStyle}">${val}</td>`;
@@ -106,13 +107,13 @@ function render(ctx) {
     // Final Output Cell
     const actualOutput = LB.algebra.evaluateAst(ast, env);
 
-    if (!practiceMode) {
+    if (practice && practice.blankOutput) {
+      tbodyHtml += renderPracticeCell(practice, r, 'output', actualOutput);
+    } else {
       const outBadge = actualOutput === 1
         ? 'bg-indigo-100 text-indigo-900 font-bold'
         : 'text-slate-500 font-medium';
       tbodyHtml += `<td class="py-2 px-3 ${outBadge}">${actualOutput}</td>`;
-    } else {
-      tbodyHtml += renderPracticeCell(ctx, r, 'output', actualOutput);
     }
 
     tbodyHtml += '</tr>';

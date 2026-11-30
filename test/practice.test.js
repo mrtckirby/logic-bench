@@ -33,6 +33,7 @@ function createWorkbench() {
         },
         addEventListener(type, handler) { listeners[type] = handler; },
         dispatch(type, event = {}) { return listeners[type](event); },
+        setAttribute() {},
         focus() {},
         getBoundingClientRect() { return { top: 0, bottom: 0 }; }
       });
@@ -56,6 +57,7 @@ function createWorkbench() {
     navigator: { clipboard: { async write(items) { clipboardItems.push(...items); } } },
     ClipboardItem, Blob, console,
     ResizeObserver: class { observe() {} },
+    Math: Object.assign(Object.create(Math), { random: () => 0 }),
     innerHeight: 800,
     scrollY: 0,
     addEventListener(type, handler) { windowListeners[type] = handler; },
@@ -120,22 +122,16 @@ test('copy menus write the requested format and report clipboard failures', asyn
   assert.equal(element('notation-copy-status').textContent, 'Copy failed: Permission denied');
 });
 
-test('display style updates the circuit without resetting practice answers', () => {
+test('display style updates the circuit', () => {
   const { element } = createWorkbench();
-  const table = element('truth-table');
-  element('chk-practice').checked = true;
-  element('chk-practice').dispatch('change');
-  clickCell(table, 0, 'output');
   const names = element('chk-gate-names');
   const shapes = element('chk-gate-shapes');
   names.checked = false;
   names.dispatch('change');
   assert.doesNotMatch(element('circuit-container').innerHTML, />AND<\/text>/);
-  assert.equal(cell(table, 0, 'output').value, '0');
   shapes.checked = false;
   shapes.dispatch('change');
   assert.match(element('circuit-container').innerHTML, /<g class="gate-and">\s*<rect/);
-  assert.equal(cell(table, 0, 'output').value, '0');
 });
 
 test('preset selection updates outputs and can be selected again', () => {
@@ -167,14 +163,28 @@ function clickCell(table, row, column) {
   });
 }
 
-test('practice mode edits and checks intermediate cells independently', () => {
-  const { element } = createWorkbench();
-  const table = element('truth-table');
-  const practice = element('chk-practice');
-  const intermediate = element('chk-intermediate');
-  practice.checked = true;
-  practice.dispatch('change');
+test('practice tab starts a truth-table question and hides explore view', () => {
+  const { element, LB } = createWorkbench();
+  assert.equal(LB.practice.state.question, null);
+  element('tab-practice').dispatch('click');
+  assert.equal(element('explore-view').classList.contains('hidden'), true);
+  assert.equal(element('practice-view').classList.contains('hidden'), false);
+  const question = LB.practice.state.question;
+  assert.ok(question);
+  assert.equal(question.expression, 'Q = (A AND B) OR NOT C');
+  assert.match(element('practice-question').innerHTML, /bool-var/);
+  assert.match(element('practice-table').innerHTML, /<thead/);
+  element('tab-explore').dispatch('click');
+  assert.equal(element('explore-view').classList.contains('hidden'), false);
+  assert.equal(element('practice-view').classList.contains('hidden'), true);
+});
 
+test('truth-table practice blanks, edits, checks and reveals answers', () => {
+  const { element } = createWorkbench();
+  element('tab-practice').dispatch('click');
+  const table = element('practice-table');
+
+  // 3 variables, 2 intermediate columns + output blanked: 8 x 3 cells
   assert.equal(cell(table, 0, 0).value, '?');
   assert.equal(cell(table, 0, 1).value, '?');
   assert.equal(cell(table, 0, 'output').value, '?');
@@ -185,44 +195,51 @@ test('practice mode edits and checks intermediate cells independently', () => {
   assert.equal(cell(table, 0, 0).value, '0');
   assert.equal(cell(table, 0, 1).value, '1');
   assert.equal(cell(table, 0, 'output').value, '0');
-  assert.equal(cell(table, 1, 0).value, '?');
 
-  element('btn-check-answers').dispatch('click');
+  element('btn-check-practice').dispatch('click');
+  // Row 0: A·B = 0, NOT C = 1, Q = 1 -> two of the three guesses are right
   assert.equal(element('practice-score').textContent, 'Score: 2 / 24');
   assert.match(cell(table, 0, 0).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 1).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 'output').classes, /bg-rose-100/);
-  assert.match(cell(table, 1, 0).classes, /bg-rose-100/);
 
-  intermediate.checked = false;
-  intermediate.dispatch('change');
-  assert.equal(element('practice-score').textContent, '');
-  assert.doesNotMatch(table.innerHTML, /data-column="0"/);
-  element('btn-check-answers').dispatch('click');
-  assert.equal(element('practice-score').textContent, 'Score: 0 / 8');
-
-  intermediate.checked = true;
-  intermediate.dispatch('change');
-  assert.equal(element('practice-score').textContent, '');
-  assert.equal(cell(table, 0, 0).value, '0');
-  assert.equal(cell(table, 0, 1).value, '1');
-  assert.equal(cell(table, 0, 'output').value, '0');
-  element('btn-reset-practice').dispatch('click');
-  assert.equal(cell(table, 0, 0).value, '?');
-  assert.equal(cell(table, 0, 'output').value, '?');
+  element('btn-reveal-answers').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Answers revealed');
+  assert.equal(cell(table, 0, 'output').value, '1');
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 24 / 24');
 });
 
-test('changing expressions resets all practice answers', () => {
+test('blank column options change which cells are scored', () => {
   const { element } = createWorkbench();
-  const table = element('truth-table');
-  element('chk-practice').checked = true;
-  element('chk-practice').dispatch('change');
-  clickCell(table, 0, 0);
-  clickCell(table, 0, 'output');
-  element('expr-input').value = 'Q = (A OR B) AND C';
-  element('expr-input').dispatch('input');
-  assert.equal(cell(table, 0, 0).value, '?');
-  assert.equal(cell(table, 0, 'output').value, '?');
+  element('tab-practice').dispatch('click');
+  const table = element('practice-table');
+
+  const intermediate = element('practice-blank-intermediate');
+  intermediate.checked = false;
+  intermediate.dispatch('change');
+  assert.doesNotMatch(table.innerHTML, /data-column="0"[^>]*class="practice-cell/);
+  assert.match(table.innerHTML, /bool-mini/); // intermediate columns shown with values
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 0 / 8');
+
+  const output = element('practice-blank-output');
+  output.checked = false;
+  output.dispatch('change');
+  assert.doesNotMatch(table.innerHTML, /practice-cell/);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 0 / 0');
+});
+
+test('tier selection switches the question pool', () => {
+  const { element, LB } = createWorkbench();
+  element('tab-practice').dispatch('click');
+  assert.equal(LB.practice.state.question.variables.join(','), 'A,B,C');
+  const tier = element('practice-tier');
+  tier.value = 'alevel';
+  tier.dispatch('change');
+  assert.equal(LB.practice.state.question.variables.join(','), 'A,B,C,D');
+  assert.match(element('practice-table-summary').innerHTML, /16/);
 });
 
 test('copying the notation preserves operators, grouping and nested overbars', () => {
