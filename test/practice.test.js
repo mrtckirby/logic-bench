@@ -88,6 +88,12 @@ test('truth table height follows diagram and viewport rather than input count', 
   assert.equal(container.style.maxHeight, '870px');
 });
 
+test('truth table footer shows row count without an order legend', () => {
+  const { element } = createWorkbench();
+  assert.match(element('table-summary').innerHTML, /Rows:.*8/);
+  assert.doesNotMatch(element('table-summary').innerHTML, /Order:/);
+});
+
 test('copy menus write the requested format and report clipboard failures', async () => {
   const { element, context, clipboardItems } = createWorkbench();
   vm.runInContext(`

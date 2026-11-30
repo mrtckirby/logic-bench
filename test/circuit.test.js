@@ -31,6 +31,26 @@ test('larger gates use a compact layout for a short chain', () => {
   assert.ok(width < 514, `diagram width ${width} should be smaller than the previous layout`);
 });
 
+for (const showShapes of [true, false]) {
+  test(`gate, wire and pad strokes match (${showShapes ? 'symbols' : 'rectangles'})`, () => {
+    const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (NOT C XOR D)');
+    context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showShapes });
+    const svg = context.currentState.lastGeneratedSvg;
+    const wireWidths = [...svg.matchAll(/<path[^>]+data-net="[^"]+"[^>]+stroke-width="([^"]+)"/g)];
+    const padWidths = [...svg.matchAll(/<g class="(?:input|output)-pin">\s*<rect[^>]+stroke-width="([^"]+)"/g)];
+    const gates = [...svg.matchAll(/<g transform="[^"]*scale\(([\d.]+)\)[^"]*">\s*<g class="gate-(?:and|or|not|xor)">([\s\S]*?)<\/g>/g)];
+    assert.ok(wireWidths.length > 0);
+    assert.equal(padWidths.length, 5);
+    assert.equal(gates.length, 4);
+    for (const width of [...wireWidths, ...padWidths]) assert.equal(Number(width[1]), 2);
+    for (const [, scale, content] of gates) {
+      const widths = [...content.matchAll(/stroke-width="([^"]+)"/g)];
+      assert.ok(widths.length > 0);
+      for (const width of widths) assert.equal(Number(width[1]) * Number(scale), 2);
+    }
+  });
+}
+
 for (const [name, ast, variables] of [
   ['final output', and, ['A', 'B']],
   ['downstream gate', { type: 'OR', left: and, right: variable('C') }, ['A', 'B', 'C']]
