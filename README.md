@@ -39,7 +39,13 @@ tailwindcss -i input.css -o style.css --minify
 For development, add `--watch` to rebuild automatically. `input.css`
 explicitly scans `index.html`, including its JavaScript-generated classes; no
 `--content` argument or npm installation is needed. Deploy `index.html`,
-`style.css`, `app.css`, and the favicon and manifest files together. Custom
-styles are in `app.css`.
+`style.css`, `app.css`, the `js/` modules, and the favicon and manifest files
+together. Custom styles are in `app.css`.
+
+The application logic is split into classic-script modules under `js/` (parser,
+algebra, circuit, truth table, clipboard and the main controller), each
+attaching to a shared `window.LogicBench` namespace. They load in dependency
+order via plain `<script>` tags, so the app still works when opened straight
+from the filesystem with no build step.
 
 Run `node --test` to check circuit rendering and practice mode.

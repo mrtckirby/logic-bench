@@ -1,30 +1,24 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const test = require('node:test');
-const vm = require('node:vm');
+const { loadModules } = require('./helpers');
 
-const html = fs.readFileSync('index.html', 'utf8');
-const canonicalKey = html.slice(
-  html.indexOf('    function getCanonicalKey('),
-  html.indexOf('    /**\n     * Extracts sorted unique variables')
-);
-const parser = html.slice(
-  html.indexOf('    function tokenize('),
-  html.indexOf('    // ============================================================================\n    // 2. AST ANALYSIS')
-);
-const circuitRenderer = html.slice(
-  html.indexOf('    function renderCircuitSvg('),
-  html.indexOf('    // ============================================================================\n    // 5. INTERACTIVE')
-);
-const context = { currentState: {}, circuitContainer: {} };
-vm.runInNewContext(`${parser}\n${canonicalKey}\n${circuitRenderer}`, context);
+const context = loadModules(['parser.js', 'algebra.js', 'circuit.js']);
+const LB = context.LogicBench;
 
+function renderCircuitSvg(outputName, ast, variables, options) {
+  const ctx = { state: { outputName, ast, variables }, dom: { circuitContainer: {} } };
+  LB.circuit.render(ctx, options);
+  context.currentState = ctx.state;
+  return ctx.state.lastGeneratedSvg;
+}
+context.currentState = {};
+context.parseExpression = LB.parser.parseExpression;
 const variable = name => ({ type: 'VAR', name });
 const and = { type: 'AND', left: variable('A'), right: variable('B') };
 
 test('larger gates use a compact layout for a short chain', () => {
   const { ast, outputName } = context.parseExpression('Q = NOT NOT A');
-  context.renderCircuitSvg(outputName, ast, ['A']);
+  renderCircuitSvg(outputName, ast, ['A']);
   const svg = context.currentState.lastGeneratedSvg;
   assert.equal((svg.match(/scale\(1\.5\)/g) || []).length, 2);
   const width = Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
@@ -34,7 +28,7 @@ test('larger gates use a compact layout for a short chain', () => {
 for (const showShapes of [true, false]) {
   test(`gate, wire and pad strokes match (${showShapes ? 'symbols' : 'rectangles'})`, () => {
     const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (NOT C XOR D)');
-    context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showShapes });
+    renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showShapes });
     const svg = context.currentState.lastGeneratedSvg;
     const wireWidths = [...svg.matchAll(/<path[^>]+data-net="[^"]+"[^>]+stroke-width="([^"]+)"/g)];
     const padWidths = [...svg.matchAll(/<g class="(?:input|output)-pin">\s*<rect[^>]+stroke-width="([^"]+)"/g)];
@@ -56,7 +50,7 @@ for (const [name, ast, variables] of [
   ['downstream gate', { type: 'OR', left: and, right: variable('C') }, ['A', 'B', 'C']]
 ]) {
   test(`AND gate connects to its ${name}`, () => {
-    context.renderCircuitSvg('Q', ast, variables);
+    renderCircuitSvg('Q', ast, variables);
     const svg = context.currentState.lastGeneratedSvg;
     const gate = svg.match(/<g class="gate-and">\s*<path d="M ([\d.]+) ([\d.]+) L ([\d.]+) [\d.]+ A ([\d.]+) [\d.]+/);
     assert.ok(gate, 'AND gate path exists');
@@ -98,7 +92,7 @@ for (const [expression, variables] of [
 ]) {
   for (const showShapes of [true, false]) test(`routes distinct nets around gates (${showShapes ? 'symbols' : 'rectangles'}): ${expression}`, () => {
     const { ast, outputName } = context.parseExpression(expression);
-    context.renderCircuitSvg(outputName, ast, variables, { showShapes });
+    renderCircuitSvg(outputName, ast, variables, { showShapes });
     const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
     assert.ok(gates.length > 0);
     assert.ok(segments.length > 0);
@@ -141,7 +135,7 @@ for (const [expression, variables] of [
 
 test('half-adder routes each signal to the correct gate pins', () => {
   const { ast, outputName } = context.parseExpression('Q = ((A OR B) AND NOT (A AND B)) XOR C');
-  context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
+  renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
   const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
   const expected = [
     ['or', ['input-A', 'input-B']],
@@ -165,7 +159,7 @@ test('half-adder routes each signal to the correct gate pins', () => {
 
 test('aligned adjacent gates connect without a drop below the diagram', () => {
   const { ast, outputName } = context.parseExpression('Q = NOT NOT A');
-  context.renderCircuitSvg(outputName, ast, ['A']);
+  renderCircuitSvg(outputName, ast, ['A']);
   const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
   const wires = segments.filter(segment => segment.net === 'G0');
   assert.equal(gates[0].y, gates[1].y);
@@ -176,7 +170,7 @@ test('aligned adjacent gates connect without a drop below the diagram', () => {
 
 test('adjacent gates in the reported circuit avoid a lower detour', () => {
   const { ast, outputName } = context.parseExpression('Q = ((A OR B) AND NOT (A AND B)) XOR C');
-  context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
+  renderCircuitSvg(outputName, ast, ['A', 'B', 'C']);
   const { segments, gates } = diagramGeometry(context.currentState.lastGeneratedSvg);
   const andGate = gates[1], notGate = gates[2];
   assert.equal(andGate.y, notGate.y);
@@ -186,7 +180,7 @@ test('adjacent gates in the reported circuit avoid a lower detour', () => {
 
 test('shared signals have visible junctions and connect to each gate input', () => {
   const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (A AND B)');
-  context.renderCircuitSvg(outputName, ast, ['A', 'B']);
+  renderCircuitSvg(outputName, ast, ['A', 'B']);
   const svg = context.currentState.lastGeneratedSvg;
   assert.equal((svg.match(/class="gate-and"/g) || []).length, 1);
   assert.equal((svg.match(/<circle cx="[^"]+" cy="[^"]+" r="3.8"/g) || []).length, 1);
@@ -202,7 +196,7 @@ for (const showShapes of [true, false]) {
   for (const showNames of [true, false]) {
     test(`gate names ${showNames}, shapes ${showShapes}`, () => {
       const { ast, outputName } = context.parseExpression('Q = (A AND B) OR (NOT C XOR D)');
-      context.renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showNames, showShapes });
+      renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showNames, showShapes });
       const svg = context.currentState.lastGeneratedSvg;
       const { segments } = diagramGeometry(svg);
 

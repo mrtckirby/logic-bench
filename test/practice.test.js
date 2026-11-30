@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const test = require('node:test');
-const vm = require('node:vm');
+const { loadModules } = require('./helpers');
 
 function createWorkbench() {
   const elements = new Map();
   const documentListeners = {};
+  const windowListeners = {};
   const copyButtons = [];
   const clipboardItems = [];
   class ClipboardItem {
@@ -21,6 +21,7 @@ function createWorkbench() {
       const classes = new Set();
       elements.set(id, {
         value: '', checked: false, innerHTML: '', textContent: '', className: '',
+        style: {},
         classList: {
           add(...names) { names.forEach(name => classes.add(name)); },
           remove(...names) { names.forEach(name => classes.delete(name)); },
@@ -31,7 +32,9 @@ function createWorkbench() {
           contains(name) { return classes.has(name); }
         },
         addEventListener(type, handler) { listeners[type] = handler; },
-        dispatch(type, event = {}) { return listeners[type](event); }
+        dispatch(type, event = {}) { return listeners[type](event); },
+        focus() {},
+        getBoundingClientRect() { return { top: 0, bottom: 0 }; }
       });
     }
     return elements.get(id);
@@ -45,46 +48,46 @@ function createWorkbench() {
       copyButtons.push(button);
     }
   }
-  const context = {
+  const sandbox = {
     document: {
       getElementById: element, querySelectorAll: () => copyButtons,
       addEventListener(type, handler) { documentListeners[type] = handler; }
     },
-    window: { addEventListener() {}, getSelection: () => selection, ClipboardItem },
     navigator: { clipboard: { async write(items) { clipboardItems.push(...items); } } },
-    ClipboardItem, Blob, console
+    ClipboardItem, Blob, console,
+    ResizeObserver: class { observe() {} },
+    innerHeight: 800,
+    scrollY: 0,
+    addEventListener(type, handler) { windowListeners[type] = handler; },
+    getSelection: () => selection
   };
-  const html = fs.readFileSync('index.html', 'utf8');
-  const script = html.slice(html.indexOf('  <script>') + 10, html.indexOf('  </script>'));
-  vm.createContext(context);
-  vm.runInContext(script, context);
+  const context = loadModules(undefined, sandbox);
 
   element('expr-input').value = 'Q = (A AND B) OR NOT C';
   element('chk-intermediate').checked = true;
   element('chk-gate-names').checked = true;
   element('chk-gate-shapes').checked = true;
-  vm.runInContext('processExpression()', context);
-  return { element, documentListeners, selection, context, clipboardItems };
+  windowListeners['DOMContentLoaded']();
+  return { element, documentListeners, selection, context, clipboardItems, LB: context.LogicBench };
 }
 
 test('truth table height follows diagram and viewport rather than input count', () => {
-  const { element, context } = createWorkbench();
+  const { element, context, LB } = createWorkbench();
   const diagram = element('diagram-column');
   const panel = element('truth-table-panel');
   const container = element('truth-table-container');
-  context.window.innerHeight = 800;
-  context.window.scrollY = 0;
-  container.style = {};
+  context.innerHeight = 800;
+  context.scrollY = 0;
   panel.getBoundingClientRect = () => ({ top: 200, bottom: 950 });
   container.getBoundingClientRect = () => ({ top: 260, bottom: 900 });
   diagram.getBoundingClientRect = () => ({ top: 200, bottom: 900 });
-  vm.runInContext('updateTruthTableHeight()', context);
+  LB.app.updateTruthTableHeight();
   assert.equal(container.style.maxHeight, '590px');
   diagram.getBoundingClientRect = () => ({ top: 200, bottom: 650 });
-  vm.runInContext('updateTruthTableHeight()', context);
+  LB.app.updateTruthTableHeight();
   assert.equal(container.style.maxHeight, '470px');
-  context.window.innerHeight = 1200;
-  vm.runInContext('updateTruthTableHeight()', context);
+  context.innerHeight = 1200;
+  LB.app.updateTruthTableHeight();
   assert.equal(container.style.maxHeight, '870px');
 });
 
@@ -95,11 +98,9 @@ test('truth table footer shows row count without an order legend', () => {
 });
 
 test('copy menus write the requested format and report clipboard failures', async () => {
-  const { element, context, clipboardItems } = createWorkbench();
-  vm.runInContext(`
-    renderNotationSvg = () => '<svg>notation</svg>';
-    svgToPng = svg => Promise.resolve(new Blob([svg], { type: 'image/png' }));
-  `, context);
+  const { element, context, clipboardItems, LB } = createWorkbench();
+  LB.clipboard.renderNotationSvg = () => '<svg>notation</svg>';
+  LB.clipboard.svgToPng = svg => Promise.resolve(new Blob([svg], { type: 'image/png' }));
   for (const panel of ['notation', 'circuit']) {
     await element(`${panel}-png`).dispatch('click');
     let item = clipboardItems.pop();
