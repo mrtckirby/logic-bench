@@ -229,3 +229,31 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+.choice-btn {
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.choice-btn:hover {
+  background: #f8fafc;
+}
+
+.choice-btn--selected {
+  border-color: #4f46e5;
+  background: #eef2ff;
+}
+
+.choice-btn--correct {
+  border-color: #059669;
+  background: #d1fae5;
+}
+
+.choice-btn--wrong {
+  border-color: #e11d48;
+  background: #ffe4e6;
+}

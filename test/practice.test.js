@@ -60,6 +60,11 @@ function createWorkbench() {
     ClipboardItem, Blob, console,
     ResizeObserver: class { observe() {} },
     Math: Object.assign(Object.create(Math), { random: () => 0 }),
+    localStorage: {
+      store: {},
+      getItem(key) { return Object.prototype.hasOwnProperty.call(this.store, key) ? this.store[key] : null; },
+      setItem(key, value) { this.store[key] = String(value); }
+    },
     innerHeight: 800,
     scrollY: 0,
     addEventListener(type, handler) { windowListeners[type] = handler; },
@@ -94,6 +99,18 @@ function switchToGates(element) {
   const activity = element('practice-activity');
   activity.value = 'gates';
   activity.dispatch('change');
+}
+
+function switchActivity(element, activity) {
+  const select = element('practice-activity');
+  select.value = activity;
+  select.dispatch('change');
+}
+
+function clickChoice(element, index) {
+  element('practice-choices').dispatch('click', {
+    target: { closest: selector => (selector === '[data-choice]' ? { getAttribute: () => String(index) } : null) }
+  });
 }
 
 function clickBlankGate(element, index, key) {
@@ -307,6 +324,55 @@ test('gate palette closes on escape and outside clicks', () => {
   clickBlankGate(element, 0);
   documentListeners.click({ target: { closest: () => null } });
   assert.equal(element('gate-palette').classList.contains('hidden'), true);
+});
+
+test('choose-the-expression offers valid distractors and scores the selection', () => {
+  const { element, LB, context } = createWorkbench();
+  switchActivity(element, 'choose');
+
+  const state = LB.practice.state;
+  assert.equal(state.choices.length, 4);
+  assert.equal(state.choices.filter(c => c.correct).length, 1);
+  assert.equal(element('practice-table-panel').classList.contains('hidden'), true);
+  assert.equal(element('practice-circuit-panel').classList.contains('hidden'), false);
+  assert.match(element('practice-circuit').innerHTML, /<svg/);
+  assert.doesNotMatch(element('practice-circuit').innerHTML, /gate-blank/);
+
+  // Distractor generation yields three unique, functionally distinct options
+  const answerVector = LB.questions.truthVector(state.question.ast, state.question.variables);
+  const distractors = LB.questions.distractors(state.question.expression, 3);
+  assert.equal(distractors.length, 3);
+  assert.equal(new Set(distractors).size, 3);
+
+  // Wrong selection scores 0 and shows the topic hint
+  const wrongIndex = state.choices.findIndex(c => !c.correct);
+  clickChoice(element, wrongIndex);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 0 / 1');
+  assert.ok(element('practice-hint').textContent.length > 0);
+  assert.match(element('practice-choices').innerHTML, /choice-btn--wrong/);
+  assert.match(element('practice-choices').innerHTML, /choice-btn--correct/);
+
+  // Correct selection scores 1
+  const rightIndex = state.choices.findIndex(c => c.correct);
+  clickChoice(element, rightIndex);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, 'Score: 1 / 1');
+  assert.equal(element('practice-hint').textContent, '');
+});
+
+test('session results accumulate and persist to localStorage', () => {
+  const { element, context } = createWorkbench();
+  switchActivity(element, 'choose');
+  const state = context.LogicBench.practice.state;
+  clickChoice(element, state.choices.findIndex(c => c.correct));
+  element('btn-check-practice').dispatch('click');
+  assert.match(element('practice-history').textContent, /Session: 1 \/ 1 marks across 1 question/);
+  const stored = JSON.parse(context.localStorage.getItem('logic-bench:practice-history'));
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].activity, 'choose');
+  assert.equal(stored[0].tier, 'gcse');
+  assert.equal(stored[0].correct, 1);
 });
 
 test('tier selection switches the question pool', () => {

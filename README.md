@@ -4,9 +4,19 @@ A workbench for boolean logic expressions, gates and truth tables
 Open `index.html` in a browser to use the workbench. The generated `style.css`
 is committed so no build is needed to run it.
 
-In Practice Mode, click intermediate and output cells to enter answers. The
-score checks the currently visible cells; hiding intermediate steps preserves
-their answers until you reset practice or change the expression.
+The **Explore** tab is the original workbench. The **Practice** tab generates
+self-marking questions from curriculum-aligned pools (AQA GCSE 8525 3.2.7 and
+A-Level 7517 4.1.3; no stateful logic):
+
+- *Fill in the truth table* — toggle blank intermediate and/or output cells to
+  0/1, then check or reveal. Column blanking is configurable.
+- *Complete the circuit* — pick the missing gate types from a palette, using
+  the full truth table as the reference.
+- *Choose the expression* — match one of four expressions (one correct, three
+  functionally distinct generated distractors) to the circuit shown.
+
+Wrong answers show a topic hint. Session scores accumulate in the toolbar and
+the last 20 results persist in `localStorage`.
 
 Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
