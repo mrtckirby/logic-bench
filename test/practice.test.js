@@ -95,12 +95,13 @@ function createWorkbench() {
 }
 
 function switchActivity(element, context, activity) {
-  const randomValue = { truth: 0, gates: 0.4, choose: 0.9 }[activity];
+  const order = ['truth', 'circuitTruth', 'gates', 'exprGates', 'choose', 'tableChoose'];
+  const randomValue = (order.indexOf(activity) + 0.5) / order.length;
   context.Math.random = () => {
     context.Math.random = () => 0;
     return randomValue;
   };
-  element('btn-new-question').dispatch('click');
+  context.LogicBench.practice.newQuestion();
 }
 
 function clickChoice(element, index) {
@@ -229,7 +230,7 @@ test('the first practice question also chooses its activity randomly', () => {
   const { element, context, LB } = createWorkbench();
   context.Math.random = () => {
     context.Math.random = () => 0;
-    return 0.9;
+    return 0.7;
   };
   element('tab-practice').dispatch('click');
   assert.equal(LB.practice.state.activity, 'choose');
@@ -259,7 +260,7 @@ test('truth-table practice blanks, edits and checks answers', () => {
 
   element('btn-check-practice').dispatch('click');
   // Row 0: A·B = 0, NOT C = 1, Q = 1 -> two of the three guesses are right
-  assert.equal(element('practice-score').textContent, 'Score: 2 / 24');
+  assert.equal(element('practice-score').textContent, 'Score: 0 / 3');
   assert.match(cell(table, 0, 0).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 1).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 'output').classes, /bg-rose-100/);
@@ -301,8 +302,9 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
 
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 1 / 3');
-  assert.match(circuit.innerHTML, /fill="#d1fae5"/); // correct gate marked green
-  assert.match(circuit.innerHTML, /fill="#ffe4e6"/); // wrong/unanswered marked red
+  assert.match(circuit.innerHTML, /<rect class="gate-overlay gate-overlay--correct"[^>]*\/>/); // borderless shaded overlay
+  assert.match(circuit.innerHTML, /gate-overlay--wrong/);
+  assert.doesNotMatch(circuit.innerHTML, /<rect class="gate-overlay[^>]*stroke=/);
 
   clickBlankGate(element, 1, 'Enter');
   gateButtons[3].dispatch('click'); // replace wrong answer with NOT
@@ -344,12 +346,11 @@ test('choose-the-expression offers valid distractors and scores the selection', 
   assert.equal(distractors.length, 3);
   assert.equal(new Set(distractors).size, 3);
 
-  // Wrong selection scores 0 and shows the topic hint
+  // Wrong selection scores 0
   const wrongIndex = state.choices.findIndex(c => !c.correct);
   clickChoice(element, wrongIndex);
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 0 / 1');
-  assert.ok(element('practice-hint').textContent.length > 0);
   assert.match(element('practice-choices').innerHTML, /choice-btn--wrong/);
   assert.match(element('practice-choices').innerHTML, /choice-btn--correct/);
 
@@ -358,7 +359,6 @@ test('choose-the-expression offers valid distractors and scores the selection', 
   clickChoice(element, rightIndex);
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 1 / 1');
-  assert.equal(element('practice-hint').textContent, '');
 });
 
 test('session results accumulate and persist to localStorage', () => {
@@ -439,4 +439,64 @@ test('copying the notation preserves operators, grouping and nested overbars', (
   selection.getRangeAt = () => ({ cloneContents: () => ({ textContent: 'other content' }) });
   documentListeners.copy(event);
   assert.equal(prevented, false);
+});
+
+test('check button checks first, then loads a new question', () => {
+  const { element, context, LB } = createWorkbench();
+  switchActivity(element, context, 'choose');
+  const first = LB.practice.state.question;
+  clickChoice(element, 0);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(LB.practice.state.checked, true);
+  assert.equal(LB.practice.state.question, first);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(LB.practice.state.checked, false);
+  assert.notEqual(LB.practice.state.question, first);
+});
+
+test('truth-table marks are awarded per completely correct column', () => {
+  const { element, LB } = createWorkbench();
+  element('tab-practice').dispatch('click');
+  const table = element('practice-table');
+  const { state } = LB.practice;
+  const rows = 2 ** state.question.variables.length;
+  const columns = [...state.question.subExpressions.map((node, i) => [i, node]), ['output', state.question.ast]];
+  const value = (node, r) => {
+    const env = {};
+    state.question.variables.forEach((v, i) => { env[v] = (r >> (state.question.variables.length - 1 - i)) & 1; });
+    return LB.algebra.evaluateAst(node, env);
+  };
+  columns.forEach(([key, node]) => {
+    for (let r = 0; r < rows; r++) {
+      const guess = value(node, r);
+      clickCell(table, r, key);
+      if (guess === 1) clickCell(table, r, key);
+    }
+  });
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, `Score: ${columns.length} / ${columns.length}`);
+});
+
+test('all six conversions are available with the right pane contents', () => {
+  const { element, context, LB } = createWorkbench();
+  const expected = {
+    truth: ['practice-question', 'practice-table-panel'],
+    circuitTruth: ['practice-circuit', 'practice-table-panel'],
+    gates: ['practice-table-panel', 'practice-circuit'],
+    exprGates: ['practice-question', 'practice-circuit'],
+    choose: ['practice-circuit', 'practice-choices'],
+    tableChoose: ['practice-table-panel', 'practice-choices']
+  };
+  Object.entries(expected).forEach(([activity, [info, answer]]) => {
+    switchActivity(element, context, activity);
+    assert.equal(LB.practice.state.activity, activity);
+    assert.equal(element(info).parentNode, element('practice-info-panel'), `${activity} info`);
+    assert.equal(element(answer).parentNode, element('practice-answer-panel'), `${activity} answer`);
+  });
+  switchActivity(element, context, 'circuitTruth');
+  assert.equal(cell(element('practice-table'), 0, 'output').value, '?');
+  assert.doesNotMatch(element('practice-table').innerHTML, /data-column="0"/);
+  switchActivity(element, context, 'tableChoose');
+  assert.doesNotMatch(element('practice-table').innerHTML, /practice-cell/);
+  assert.ok(LB.practice.state.choices.length >= 3);
 });

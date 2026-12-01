@@ -155,7 +155,7 @@ for (const showShapes of [true, false]) {
     assert.ok(paths.length > 0);
     assert.ok(paths.every(path => !path[1].includes(' M ')), 'no wire crossings');
     const height = Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)[1]);
-    assert.equal(height, 344, 'no lower routing detour');
+    assert.equal(height, 368, 'no lower routing detour');
   });
 }
 
@@ -247,3 +247,14 @@ for (const showShapes of [true, false]) {
     });
   }
 }
+
+test('a blocked input is routed over the top of the gate, not below the diagram', () => {
+  const { ast, outputName } = context.parseExpression('Q = A.!B + !A.B');
+  const svg = renderCircuitSvg(outputName, ast, ['A', 'B']);
+  const height = Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)[1]);
+  const { segments } = diagramGeometry(svg);
+  const aTracks = segments.filter(s => s.net === 'input-A' && s.from.y === s.to.y);
+  const topRowY = Math.min(...aTracks.map(s => s.from.y));
+  assert.ok(topRowY < 40, 'A has a lane above the top gate row');
+  assert.ok(segments.every(s => s.from.y > 0 && s.from.y < height), 'all lanes stay inside the canvas');
+});

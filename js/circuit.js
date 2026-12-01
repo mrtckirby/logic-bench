@@ -72,8 +72,8 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
   const BUS_START_X = 60;
   const BUS_SPACING = 14;
   const ROW_GAP_Y = 88;
-  const TOP_MARGIN = 40;
-  const BOTTOM_MARGIN = 40;
+  const TOP_MARGIN = 52;
+  const BOTTOM_MARGIN = 52;
   const RIGHT_MARGIN = 54;
   const TRACK_SPACING = 12;
 
@@ -275,9 +275,31 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
       wire.y1 === wire.y2 && wire.y1 === dst.y &&
       maxX > Math.min(wire.x1, wire.x2) && minX < Math.max(wire.x1, wire.x2)
     );
-    const trackY = crossesGate || overlapsWire
-      ? layoutHeight + 24 + lowerTracks++ * TRACK_SPACING
-      : dst.y;
+    let trackY = dst.y;
+    if (crossesGate || overlapsWire) {
+      // Route through a free lane just above or below a gate row, preferring
+      // the shortest path with the fewest crossings; fall back to a lower lane.
+      const lanes = new Set();
+      gateNodes.forEach(gate => {
+        [6, 16].forEach(offset => {
+          lanes.add(gate.y - GATE_H / 2 - offset);
+          lanes.add(gate.y + GATE_H / 2 + offset);
+        });
+      });
+      const isFree = y => y > 4 && y < layoutHeight - 4 &&
+        !gateNodes.some(gate =>
+          maxX > gate.x - 8 && minX < gate.x + GATE_W + 2 &&
+          y > gate.y - GATE_H / 2 - 4 && y < gate.y + GATE_H / 2 + 4) &&
+        !wires.some(wire =>
+          wire.y1 === wire.y2 && wire.net !== net && Math.abs(wire.y1 - y) < 5 &&
+          maxX > Math.min(wire.x1, wire.x2) && minX < Math.max(wire.x1, wire.x2));
+      const cost = y => Math.abs(y - source.y) + Math.abs(y - dst.y) +
+        20 * wires.filter(wire => wire.net !== net && wire.x1 === wire.x2 &&
+          wire.x1 > minX && wire.x1 < maxX &&
+          y >= Math.min(wire.y1, wire.y2) && y <= Math.max(wire.y1, wire.y2)).length;
+      const best = [...lanes].filter(isFree).sort((a, b) => cost(a) - cost(b))[0];
+      trackY = best !== undefined ? best : layoutHeight + 24 + lowerTracks++ * TRACK_SPACING;
+    }
     source.taps.push(trackY);
     addWire(net, source.x, trackY, trackX, trackY);
     addWire(net, trackX, trackY, trackX, dst.y);
@@ -348,9 +370,8 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     svgParts.push(`<g transform="translate(${x} ${y}) scale(${GATE_SCALE}) translate(${-x} ${-y})"${blankAttrs}>`);
 
     if (blank && guess) {
-      const fill = practice.checked ? (guess === gate.type ? '#d1fae5' : '#ffe4e6') : 'transparent';
-      const stroke = practice.checked ? (guess === gate.type ? '#059669' : '#e11d48') : 'transparent';
-      svgParts.push(`<rect class="gate-choice-feedback" x="${x - 8}" y="${top - 4}" width="80" height="52" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${STROKE_WIDTH / GATE_SCALE}"/>`);
+      const state = practice.checked ? (guess === gate.type ? ' gate-overlay--correct' : ' gate-overlay--wrong') : '';
+      svgParts.push(`<rect class="gate-overlay${state}" x="${x - 8}" y="${top - 4}" width="80" height="52" rx="6"/>`);
     }
 
     if (blank && !guess) {

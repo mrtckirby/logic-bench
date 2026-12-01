@@ -13,46 +13,28 @@ window.LogicBench = window.LogicBench || {};
     // AQA GCSE (8525) 3.2.7: AND/OR/NOT/XOR, truth tables and circuits for
     // expressions of up to three input variables.
     gcse: [
-      { expression: 'Q = (A AND B) OR NOT C', topic: 'Combining gates',
-        hint: 'Work column by column: brackets, then NOT, then AND, then OR.' },
-      { expression: 'S = A XOR B', topic: 'XOR (half adder sum)',
-        hint: 'XOR outputs 1 exactly when its two inputs differ.' },
-      { expression: 'Q = NOT (A OR B)', topic: 'De Morgan (NOR)',
-        hint: "Review De Morgan's laws: NOT (A OR B) is NOT A AND NOT B." },
-      { expression: 'Q = (A AND NOT B) OR (NOT A AND B)', topic: 'XOR from AND/OR/NOT',
-        hint: 'This is the AND/OR/NOT construction of XOR.' },
-      { expression: 'Y = NOT ((A AND B) OR C)', topic: 'Nested NOT',
-        hint: 'The outer NOT applies to the whole bracketed expression.' },
-      { expression: 'Q = NOT A AND NOT B', topic: 'De Morgan',
-        hint: 'Compare this with NOT (A OR B) — they are equivalent.' },
-      { expression: 'Q = (A OR B) AND NOT C', topic: 'Combining gates',
-        hint: 'The AND needs both the bracket and NOT C to be 1.' },
-      { expression: 'Q = NOT A OR (B AND C)', topic: 'Combining gates',
-        hint: 'The output is 1 whenever A is 0.' },
-      { expression: 'Q = (A XOR B) AND C', topic: 'XOR with an enable',
-        hint: 'C must be 1, and A and B must differ.' },
-      { expression: 'Q = (A AND B) OR (B AND C)', topic: 'Shared sub-expressions',
-        hint: 'Watch the shared input B across both brackets.' }
+      { expression: 'Q = (A AND B) OR NOT C', topic: 'Combining gates' },
+      { expression: 'S = A XOR B', topic: 'XOR (half adder sum)' },
+      { expression: 'Q = NOT (A OR B)', topic: 'De Morgan (NOR)' },
+      { expression: 'Q = (A AND NOT B) OR (NOT A AND B)', topic: 'XOR from AND/OR/NOT' },
+      { expression: 'Y = NOT ((A AND B) OR C)', topic: 'Nested NOT' },
+      { expression: 'Q = NOT A AND NOT B', topic: 'De Morgan' },
+      { expression: 'Q = (A OR B) AND NOT C', topic: 'Combining gates' },
+      { expression: 'Q = NOT A OR (B AND C)', topic: 'Combining gates' },
+      { expression: 'Q = (A XOR B) AND C', topic: 'XOR with an enable' },
+      { expression: 'Q = (A AND B) OR (B AND C)', topic: 'Shared sub-expressions' }
     ],
     // AQA A-Level (7517) 4.1.3: larger circuits, more variables and
     // De Morgan-style manipulation. No stateful logic (flip-flops) yet.
     alevel: [
-      { expression: 'Q = NOT (A AND B) OR (C AND NOT D)', topic: 'De Morgan, four variables',
-        hint: "Apply De Morgan to each negated bracket separately." },
-      { expression: 'Q = (A OR B) AND (C OR NOT D)', topic: 'Four-variable circuits',
-        hint: 'Both brackets must be 1 for the output to be 1.' },
-      { expression: 'Y = NOT ((A AND B) OR (C AND D))', topic: 'De Morgan',
-        hint: 'Negating an OR of ANDs gives an AND of NORs.' },
-      { expression: 'Q = (A XOR B) XOR (C AND D)', topic: 'XOR chains',
-        hint: 'XOR is associative — evaluate left to right.' },
-      { expression: 'Q = NOT (A OR B) AND (C OR D)', topic: 'De Morgan',
-        hint: 'NOT (A OR B) means both A and B are 0.' },
-      { expression: 'Y = (A AND NOT B) OR (NOT C AND D) OR E', topic: 'Five variables',
-        hint: 'Five inputs give 32 rows — look for where E = 1 first.' },
-      { expression: 'Q = NOT ((A OR B) AND (C OR D))', topic: 'De Morgan',
-        hint: 'The output is 0 only when both brackets are 1.' },
-      { expression: 'Q = (A AND B) XOR (C AND NOT D)', topic: 'Mixed operators',
-        hint: 'XOR of two products: exactly one product may be 1.' }
+      { expression: 'Q = NOT (A AND B) OR (C AND NOT D)', topic: 'De Morgan, four variables' },
+      { expression: 'Q = (A OR B) AND (C OR NOT D)', topic: 'Four-variable circuits' },
+      { expression: 'Y = NOT ((A AND B) OR (C AND D))', topic: 'De Morgan' },
+      { expression: 'Q = (A XOR B) XOR (C AND D)', topic: 'XOR chains' },
+      { expression: 'Q = NOT (A OR B) AND (C OR D)', topic: 'De Morgan' },
+      { expression: 'Y = (A AND NOT B) OR (NOT C AND D) OR E', topic: 'Five variables' },
+      { expression: 'Q = NOT ((A OR B) AND (C OR D))', topic: 'De Morgan' },
+      { expression: 'Q = (A AND B) XOR (C AND NOT D)', topic: 'Mixed operators' }
     ]
   };
 

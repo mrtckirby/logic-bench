@@ -32,9 +32,9 @@ function render(ctx, practice = null) {
   const { dom } = ctx;
   if (!ast) return;
 
-  // In practice mode intermediate columns are always present; blankIntermediate
-  // controls whether they are question cells or revealed values.
-  const showIntermediate = practice ? true : dom.chkIntermediate.checked;
+  // In practice mode intermediate columns are present unless showIntermediate is
+  // false; blankIntermediate controls whether they are question cells or revealed values.
+  const showIntermediate = practice ? practice.showIntermediate !== false : dom.chkIntermediate.checked;
   const numVars = variables.length;
   const numRows = Math.pow(2, numVars);
 
