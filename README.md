@@ -1,4 +1,4 @@
-# logic-bench
+# Zebrafish
 A workbench for boolean logic expressions, gates and truth tables
 
 Open `index.html` in a browser to use the workbench. The generated `style.css`
