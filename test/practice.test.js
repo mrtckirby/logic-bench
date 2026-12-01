@@ -140,6 +140,71 @@ test('truth table height follows diagram and viewport rather than input count', 
   assert.equal(container.style.maxHeight, '870px');
 });
 
+function toggleInput(element, name, type = 'click') {
+  let prevented = false;
+  element('circuit-container').dispatch(type, {
+    key: ' ', type,
+    target: { closest: () => ({ getAttribute: () => name }) },
+    preventDefault: () => { prevented = true; }
+  });
+  if (type === 'keydown') assert.equal(prevented, true);
+}
+
+function activeNets(element) {
+  const svg = element('circuit-container').innerHTML;
+  return [...new Set([...svg.matchAll(/data-net="([^"]+)"[^>]*stroke="#eab308"/g)].map(m => m[1]))].sort();
+}
+
+function highlightedRows(element) {
+  const rows = [...element('truth-table').innerHTML.matchAll(/<tr class="([^"]*transition-colors[^"]*)"/g)];
+  return rows.flatMap((row, index) => row[1].includes('explore-active-row') ? [index] : []);
+}
+
+test('explore inputs toggle, light their traces and highlight the matching truth-table row', () => {
+  const { element } = createWorkbench();
+  element('circuit-container').querySelector = () => ({ focus() {} });
+  // Q = (A AND B) OR NOT C: NOT C and the output are high at 000.
+  assert.deepEqual(activeNets(element), ['G1', 'G2']);
+  assert.deepEqual(highlightedRows(element), [0]);
+  assert.match(element('circuit-container').innerHTML, /data-input="A"[^>]*aria-pressed="false"/);
+
+  toggleInput(element, 'A');
+  assert.deepEqual(activeNets(element), ['G1', 'G2', 'input-A']);
+  assert.deepEqual(highlightedRows(element), [4]);
+  toggleInput(element, 'B', 'keydown');
+  assert.deepEqual(activeNets(element), ['G0', 'G1', 'G2', 'input-A', 'input-B']);
+  assert.deepEqual(highlightedRows(element), [6]);
+  toggleInput(element, 'C');
+  assert.deepEqual(highlightedRows(element), [7]);
+  toggleInput(element, 'A');
+  assert.deepEqual(activeNets(element), ['input-B', 'input-C']);
+  assert.deepEqual(highlightedRows(element), [3]);
+
+  element('expr-input').value = 'Q = A';
+  element('expr-input').dispatch('input');
+  assert.deepEqual(activeNets(element), []);
+  assert.deepEqual(highlightedRows(element), [0]);
+});
+
+test('shared gate outputs and junctions follow the same signal', () => {
+  const { element } = createWorkbench();
+  element('expr-input').value = 'Q = (A XOR B) OR (A XOR B)';
+  element('expr-input').dispatch('input');
+  toggleInput(element, 'A');
+  assert.deepEqual(activeNets(element), ['G0', 'G1', 'input-A']);
+  assert.match(element('circuit-container').innerHTML, /r="3.8" fill="#eab308"/);
+  toggleInput(element, 'B');
+  assert.deepEqual(activeNets(element), ['input-A', 'input-B']);
+  assert.match(element('circuit-container').innerHTML, /r="3.8" fill="#0f172a"/);
+});
+
+test('practice circuits and tables are not interactive or highlighted', () => {
+  const { element, context } = createWorkbench();
+  switchActivity(element, context, 'circuitTruth');
+  assert.doesNotMatch(element('practice-circuit').innerHTML, /data-input|#eab308/);
+  assert.doesNotMatch(element('practice-table').innerHTML, /explore-active-row/);
+});
+
 test('truth table footer shows row count without an order legend', () => {
   const { element } = createWorkbench();
   assert.match(element('table-summary').innerHTML, /Rows:.*8/);

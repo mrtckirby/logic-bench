@@ -90,7 +90,8 @@ function render(ctx, practice = null) {
     });
 
     const rowBg = r % 2 === 0 ? 'bg-white' : 'bg-slate-50/80';
-    tbodyHtml += `<tr class="${rowBg} hover:bg-indigo-50/40 transition-colors">`;
+    const activeRow = !practice && variables.every(v => env[v] === ctx.state.inputValues[v]);
+    tbodyHtml += `<tr class="${rowBg} hover:bg-indigo-50/40 transition-colors${activeRow ? ' explore-active-row' : ''}"${activeRow ? ' aria-current="true"' : ''}>`;
 
     // Input bits
     variables.forEach(v => {
