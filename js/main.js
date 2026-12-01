@@ -34,6 +34,7 @@ window.LogicBench = window.LogicBench || {};
     ast: null,
     variables: [],
     subExpressions: [], // Ordered bottom-up list of unique non-leaf AST nodes
+    inputValues: {}, // Explore mode: current 0/1 value of each input
     lastGeneratedSvg: ''
   };
 
@@ -47,8 +48,22 @@ window.LogicBench = window.LogicBench || {};
   function updateCircuit() {
     LB.circuit.render(ctx, {
       showNames: dom.chkGateNames.checked,
-      showShapes: dom.chkGateShapes.checked
+      showShapes: dom.chkGateShapes.checked,
+      explore: { inputs: state.inputValues }
     });
+  }
+
+  function toggleInput(event) {
+    const pin = event.target.closest('[data-input]');
+    if (!pin) return;
+    const name = pin.getAttribute('data-input');
+    if (!state.variables.includes(name)) return;
+    state.inputValues[name] = state.inputValues[name] === 1 ? 0 : 1;
+    updateCircuit();
+    LB.truthTable.render(ctx);
+    if (event.type === 'keydown') {
+      dom.circuitContainer.querySelector(`[data-input="${name}"]`).focus();
+    }
   }
 
   function processExpression() {
@@ -67,6 +82,7 @@ window.LogicBench = window.LogicBench || {};
       state.ast = ast;
       state.variables = variables;
       state.subExpressions = intermediateExprs;
+      state.inputValues = Object.fromEntries(variables.map(v => [v, 0]));
 
       // Update all 3 panels
       updateNotationPanel(outputName, ast);
@@ -79,6 +95,14 @@ window.LogicBench = window.LogicBench || {};
       dom.exprInput.classList.add('border-rose-400', 'focus:border-rose-500');
     }
   }
+
+  dom.circuitContainer.addEventListener('click', toggleInput);
+  dom.circuitContainer.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (!event.target.closest('[data-input]')) return;
+    event.preventDefault();
+    toggleInput(event);
+  });
 
   dom.chkGateNames.addEventListener('change', updateCircuit);
   dom.chkGateShapes.addEventListener('change', updateCircuit);

@@ -4,7 +4,10 @@ A workbench for boolean logic expressions, gates and truth tables
 Open `index.html` in a browser to use the workbench. The generated `style.css`
 is committed so no build is needed to run it.
 
-The **Explore** tab is the original workbench. The **Practice** tab generates
+The **Explore** tab is the original workbench. Its circuit inputs start at 0;
+click one (or press Enter/Space on it) to toggle 0/1. Wires carrying 1 glow
+yellow and the matching truth-table row is highlighted. Changing the
+expression resets the inputs to 0. The **Practice** tab generates
 self-marking questions from curriculum-aligned pools (AQA GCSE 8525 3.2.7 and
 A-Level 7517 4.1.3; no stateful logic):
 

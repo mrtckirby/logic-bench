@@ -44,6 +44,7 @@ function analyzeGates(ast) {
     const gateObj = {
       id: `G${gateNodes.length}`,
       type: node.type,
+      node,
       inputs,
       level,
       x: 0,
@@ -61,8 +62,13 @@ function analyzeGates(ast) {
   return { gateNodes, rootRef };
 }
 
-function buildCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true, practice = null } = {}) {
+function buildCircuitSvg(outputName, ast, variables, { showNames = true, showShapes = true, practice = null, explore = null } = {}) {
   const { gateNodes, rootRef } = analyzeGates(ast);
+  const netValues = new Map();
+  if (explore) {
+    variables.forEach(v => netValues.set(`input-${v}`, explore.inputs[v]));
+    gateNodes.forEach(gate => netValues.set(gate.id, LB.algebra.evaluateAst(gate.node, explore.inputs)));
+  }
 
   // 2. Layout Geometry Constants
   const GATE_SCALE = 1.5;
@@ -232,7 +238,7 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
 
     // Input pin badge & label on far left
     svgParts.push(`
-      <g class="input-pin">
+      <g class="input-pin"${explore ? ` data-input="${v}" role="button" tabindex="0" aria-label="Input ${v}: ${explore.inputs[v]}" aria-pressed="${explore.inputs[v] === 1}"` : ''}>
         <rect x="12" y="${y0 - 14}" width="32" height="28" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="${STROKE_WIDTH}"/>
         <text x="28" y="${y0 + 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="#0f172a">${v}</text>
       </g>
@@ -330,7 +336,7 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
         if (y < Math.max(wire.y1, wire.y2)) directions.add('down');
       }
     });
-    if (directions.size >= 3) junctionDots.push({ x, y });
+    if (directions.size >= 3) junctionDots.push({ net, x, y });
   });
 
   // Break horizontal wires at crossings with unrelated vertical wires.
@@ -349,12 +355,14 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
       });
     }
     d += ` L ${wire.x2} ${wire.y2}`;
-    svgParts.push(`<path d="${d}" data-net="${wire.net}" fill="none" stroke="#1e293b" stroke-width="${STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    const active = netValues.get(wire.net) === 1;
+    svgParts.push(`<path d="${d}" data-net="${wire.net}" fill="none" stroke="${active ? '#eab308' : '#1e293b'}" stroke-width="${active ? STROKE_WIDTH + 1 : STROKE_WIDTH}"${active ? ' filter="url(#signal-glow)"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`);
   });
 
   // Render junction dots
   junctionDots.forEach(pt => {
-    svgParts.push(`<circle cx="${pt.x}" cy="${pt.y}" r="3.8" fill="#0f172a"/>`);
+    const active = netValues.get(pt.net) === 1;
+    svgParts.push(`<circle cx="${pt.x}" cy="${pt.y}" r="3.8" fill="${active ? '#eab308' : '#0f172a'}"${active ? ' filter="url(#signal-glow)"' : ''}/>`);
   });
 
   // Render authentic IEEE Logic Gate symbols
@@ -451,6 +459,7 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
   `);
 
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${Math.max(canvasWidth, 420)}">
+    ${explore ? `<defs><filter id="signal-glow" filterUnits="userSpaceOnUse" x="-20" y="-20" width="${canvasWidth + 40}" height="${canvasHeight + 40}"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` : ''}
     ${svgParts.join('\n')}
   </svg>`;
 
