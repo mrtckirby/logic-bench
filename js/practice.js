@@ -14,7 +14,23 @@ window.LogicBench = window.LogicBench || {};
     return LB.questions.BANK[state.tier];
   }
 
-  const activities = ['truth', 'gates', 'choose'];
+  // Each activity converts between two of expression, circuit and truth table,
+  // so the six possible conversions are all covered.
+  const ACTIVITIES = {
+    truth: { info: 'question', answer: 'table', kind: 'table' },          // expression -> truth table
+    circuitTruth: { info: 'circuit', answer: 'table', kind: 'table' },    // circuit -> truth table
+    gates: { info: 'table', answer: 'circuit', kind: 'gates' },           // truth table -> circuit
+    exprGates: { info: 'question', answer: 'circuit', kind: 'gates' },    // expression -> circuit
+    choose: { info: 'circuit', answer: 'choices', kind: 'choice' },       // circuit -> expression
+    tableChoose: { info: 'table', answer: 'choices', kind: 'choice' }     // truth table -> expression
+  };
+  const activities = Object.keys(ACTIVITIES);
+  const HEADINGS = {
+    question: 'Expression',
+    table: 'Truth Table',
+    circuit: 'Circuit Diagram',
+    choices: 'Choose the Expression'
+  };
 
   const state = {
     tier: 'gcse',
@@ -49,39 +65,58 @@ window.LogicBench = window.LogicBench || {};
     };
   }
 
-  function renderTruthActivity() {
-    dom.instructions.innerHTML =
-      'Click a blank cell (<span class="font-mono-code font-bold">?</span>) to toggle ' +
-      '<span class="font-mono-code font-bold">0</span> / <span class="font-mono-code font-bold">1</span>, then check your answers.';
+  function renderExpression() {
     const q = state.question;
     dom.question.innerHTML =
       `<span class="bool-var">${q.outputName}</span><span class="bool-op">=</span>${LB.algebra.renderBooleanHtml(q.ast, 0, false)}`;
-    LB.truthTable.render(practiceCtx(), {
-      blankIntermediate: true,
-      blankOutput: true,
-      guesses: state.guesses,
-      checked: state.checked
-    });
   }
 
-  function renderGatesActivity() {
-    dom.instructions.textContent =
-      'Each dashed gate is missing its type. Select a gate and choose AND, OR, XOR or NOT. ' +
-      'Use the truth table to work out which gate belongs in each space.';
-    // The full truth table (intermediate steps revealed) is the reference for
-    // deducing the missing gates.
-    LB.truthTable.render(practiceCtx(), {
-      blankIntermediate: false,
-      blankOutput: false,
-      hideIntermediateHeaders: true,
-      guesses: {},
-      checked: false
-    });
-    LB.circuit.render(gateCtx(), {
-      showNames: true,
-      showShapes: true,
-      practice: { blanks: state.blanks, guesses: state.gateGuesses, checked: state.checked }
-    });
+  const INSTRUCTIONS = {
+    truth: 'Click a blank cell (<span class="font-mono-code font-bold">?</span>) to toggle ' +
+      '<span class="font-mono-code font-bold">0</span> / <span class="font-mono-code font-bold">1</span>, ' +
+      'then check your answers. You earn one mark for each completely correct column.',
+    circuitTruth: 'Trace the inputs through the circuit diagram. Click each output cell ' +
+      '(<span class="font-mono-code font-bold">?</span>) to toggle <span class="font-mono-code font-bold">0</span> / ' +
+      '<span class="font-mono-code font-bold">1</span>, then check your answer.',
+    gates: 'Each dashed gate is missing its type. Select a gate and choose AND, OR, XOR or NOT. ' +
+      'Use the truth table to work out which gate belongs in each space.',
+    exprGates: 'Each dashed gate is missing its type. Select a gate and choose AND, OR, XOR or NOT ' +
+      'so that the circuit implements the expression.',
+    choose: 'Four expressions are shown for an unknown circuit. Study the circuit diagram ' +
+      'and pick the expression that matches it, then check your answer.',
+    tableChoose: 'Four expressions are shown for an unknown circuit. Study the truth table ' +
+      'and pick the expression that produces it, then check your answer.'
+  };
+
+  function renderTable() {
+    const circuitFirst = state.activity === 'circuitTruth';
+    if (state.activity === 'truth' || circuitFirst) {
+      LB.truthTable.render(practiceCtx(), {
+        showIntermediate: !circuitFirst,
+        blankIntermediate: !circuitFirst,
+        blankOutput: true,
+        guesses: state.guesses,
+        checked: state.checked
+      });
+    } else {
+      // Reference table: intermediate columns would disclose the answer.
+      LB.truthTable.render(practiceCtx(), {
+        showIntermediate: state.activity === 'gates',
+        blankIntermediate: false,
+        blankOutput: false,
+        hideIntermediateHeaders: true,
+        guesses: {},
+        checked: false
+      });
+    }
+  }
+
+  function renderCircuit() {
+    const options = { showNames: true, showShapes: true };
+    if (ACTIVITIES[state.activity].kind === 'gates') {
+      options.practice = { blanks: state.blanks, guesses: state.gateGuesses, checked: state.checked };
+    }
+    LB.circuit.render(gateCtx(), options);
   }
 
   function buildChoices(expression, outputName) {
@@ -114,23 +149,15 @@ window.LogicBench = window.LogicBench || {};
     }).join('');
   }
 
-  function renderChooseActivity() {
-    dom.instructions.textContent =
-      'Four expressions are shown for an unknown circuit. Study the circuit diagram ' +
-      'and pick the expression that matches it, then check your answer.';
-    LB.circuit.render(gateCtx(), { showNames: true, showShapes: true });
-    renderChoices();
-  }
-
   function render() {
     if (!state.question) return;
-    if (state.activity === 'gates') {
-      renderGatesActivity();
-    } else if (state.activity === 'choose') {
-      renderChooseActivity();
-    } else {
-      renderTruthActivity();
-    }
+    const config = ACTIVITIES[state.activity];
+    dom.instructions.innerHTML = INSTRUCTIONS[state.activity];
+    const shown = [config.info, config.answer];
+    if (shown.includes('question')) renderExpression();
+    if (shown.includes('table')) renderTable();
+    if (shown.includes('circuit')) renderCircuit();
+    if (shown.includes('choices')) renderChoices();
   }
 
   function gateCtx() {
@@ -144,17 +171,20 @@ window.LogicBench = window.LogicBench || {};
   function setActivity(activity) {
     closePalette();
     state.activity = activity;
-    const isGates = activity === 'gates';
-    const isChoose = activity === 'choose';
-    dom.question.hidden = activity !== 'truth';
-    dom.tablePanel.hidden = isChoose;
-    dom.circuit.hidden = activity === 'truth';
-    dom.choices.hidden = !isChoose;
-    dom.infoHeading.textContent = isGates ? 'Truth Table' : isChoose ? 'Circuit Diagram' : 'Expression';
-    dom.answerHeading.textContent = isGates ? 'Circuit Diagram' : isChoose ? 'Choose the Expression' : 'Truth Table';
-    (isGates ? dom.infoPanel : dom.answerPanel).appendChild(dom.tablePanel);
-    (isChoose ? dom.infoPanel : dom.answerPanel).appendChild(dom.circuit);
-    dom.answerPanel.appendChild(dom.choices);
+    const config = ACTIVITIES[activity];
+    const elements = {
+      question: dom.question,
+      table: dom.tablePanel,
+      circuit: dom.circuit,
+      choices: dom.choices
+    };
+    Object.entries(elements).forEach(([name, element]) => {
+      element.hidden = name !== config.info && name !== config.answer;
+    });
+    dom.infoHeading.textContent = HEADINGS[config.info];
+    dom.answerHeading.textContent = HEADINGS[config.answer];
+    dom.infoPanel.appendChild(elements[config.info]);
+    dom.answerPanel.appendChild(elements[config.answer]);
   }
 
   function chooseBlanks(gates) {
@@ -182,7 +212,7 @@ window.LogicBench = window.LogicBench || {};
     const { variables, intermediateExprs } = LB.algebra.analyzeAst(ast);
     state.question = { expression: entry.expression, outputName, ast, variables, subExpressions: intermediateExprs };
     state.topic = entry.topic;
-    state.choices = state.activity === 'choose' ? buildChoices(entry.expression, outputName) : [];
+    state.choices = ACTIVITIES[state.activity].kind === 'choice' ? buildChoices(entry.expression, outputName) : [];
     state.selected = null;
     state.gates = LB.circuit.analyzeGates(ast).gateNodes;
     state.blanks = chooseBlanks(state.gates);
@@ -195,9 +225,11 @@ window.LogicBench = window.LogicBench || {};
 
   // Mirrors the columns rendered as practice cells by the truth-table module.
   function blankedColumns() {
+    const output = { key: 'output', node: state.question.ast };
+    if (state.activity === 'circuitTruth') return [output];
     return [
       ...state.question.subExpressions.map((node, index) => ({ key: index, node })),
-      { key: 'output', node: state.question.ast }
+      output
     ];
   }
 
@@ -227,11 +259,12 @@ window.LogicBench = window.LogicBench || {};
 
   function checkAnswers() {
     if (!state.question) return;
-    if (state.activity === 'choose') {
+    const kind = ACTIVITIES[state.activity].kind;
+    if (kind === 'choice') {
       checkChooseAnswer();
       return;
     }
-    if (state.activity === 'gates') {
+    if (kind === 'gates') {
       checkGateAnswers();
       return;
     }
@@ -239,20 +272,21 @@ window.LogicBench = window.LogicBench || {};
     const columns = blankedColumns();
     const numVars = q.variables.length;
     const numRows = Math.pow(2, numVars);
-    const totalCells = numRows * columns.length;
     let correctCount = 0;
 
-    for (let r = 0; r < numRows; r++) {
-      const env = {};
-      q.variables.forEach((v, idx) => {
-        env[v] = (r >> (numVars - 1 - idx)) & 1;
-      });
-      columns.forEach(({ key, node }) => {
-        if (state.guesses[`${r}:${key}`] === LB.algebra.evaluateAst(node, env)) {
-          correctCount++;
-        }
-      });
-    }
+    // One mark for each column in which every row is correct.
+    columns.forEach(({ key, node }) => {
+      let allCorrect = true;
+      for (let r = 0; r < numRows; r++) {
+        const env = {};
+        q.variables.forEach((v, idx) => {
+          env[v] = (r >> (numVars - 1 - idx)) & 1;
+        });
+        if (state.guesses[`${r}:${key}`] !== LB.algebra.evaluateAst(node, env)) allCorrect = false;
+      }
+      if (allCorrect) correctCount++;
+    });
+    const totalCells = columns.length;
 
     state.checked = true;
     dom.score.textContent = `Score: ${correctCount} / ${totalCells}`;
@@ -334,7 +368,7 @@ window.LogicBench = window.LogicBench || {};
 
   function onCircuitPick(event) {
     const gate = event.target.closest('.gate-blank');
-    if (!gate || state.activity !== 'gates') return;
+    if (!gate || ACTIVITIES[state.activity].kind !== 'gates') return;
     event.preventDefault();
     const bounds = gate.getBoundingClientRect();
     openPalette(Number(gate.getAttribute('data-gate-index')),
@@ -379,7 +413,7 @@ window.LogicBench = window.LogicBench || {};
 
     dom.choices.addEventListener('click', event => {
       const button = event.target.closest('[data-choice]');
-      if (!button || state.activity !== 'choose') return;
+      if (!button || ACTIVITIES[state.activity].kind !== 'choice') return;
       state.selected = Number(button.getAttribute('data-choice'));
       state.checked = false;
       dom.score.textContent = '';

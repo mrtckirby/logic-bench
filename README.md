@@ -8,13 +8,17 @@ The **Explore** tab is the original workbench. The **Practice** tab generates
 self-marking questions from curriculum-aligned pools (AQA GCSE 8525 3.2.7 and
 A-Level 7517 4.1.3; no stateful logic):
 
-- *Fill in the truth table* — toggle blank intermediate and output cells to
-  0/1, then check your answers.
-- *Complete the circuit* — pick the missing gate types from a palette, using
-  the truth table as the reference. Intermediate column headers are hidden so
-  they do not disclose the missing gates. Select a gate again to change it.
-- *Choose the expression* — match one of four expressions (one correct, three
-  functionally distinct generated distractors) to the circuit shown.
+Questions cover all six conversions between expression, circuit and truth table:
+
+- *Expression → truth table* — toggle blank intermediate and output cells to
+  0/1. One mark per completely correct column.
+- *Circuit → truth table* — trace the circuit and fill in the output column.
+- *Truth table → circuit* and *Expression → circuit* — pick the missing gate
+  types from a palette. Intermediate column headers are hidden so they do not
+  disclose the missing gates. Select a gate again to change it.
+- *Circuit → expression* and *Truth table → expression* — choose the matching
+  expression from up to four options (one correct, the rest functionally
+  distinct generated distractors).
 
 Session scores accumulate in the toolbar and
 the last 20 results persist in `localStorage`.

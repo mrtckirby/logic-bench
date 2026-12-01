@@ -95,7 +95,8 @@ function createWorkbench() {
 }
 
 function switchActivity(element, context, activity) {
-  const randomValue = { truth: 0, gates: 0.4, choose: 0.9 }[activity];
+  const order = ['truth', 'circuitTruth', 'gates', 'exprGates', 'choose', 'tableChoose'];
+  const randomValue = (order.indexOf(activity) + 0.5) / order.length;
   context.Math.random = () => {
     context.Math.random = () => 0;
     return randomValue;
@@ -229,7 +230,7 @@ test('the first practice question also chooses its activity randomly', () => {
   const { element, context, LB } = createWorkbench();
   context.Math.random = () => {
     context.Math.random = () => 0;
-    return 0.9;
+    return 0.7;
   };
   element('tab-practice').dispatch('click');
   assert.equal(LB.practice.state.activity, 'choose');
@@ -259,7 +260,7 @@ test('truth-table practice blanks, edits and checks answers', () => {
 
   element('btn-check-practice').dispatch('click');
   // Row 0: A·B = 0, NOT C = 1, Q = 1 -> two of the three guesses are right
-  assert.equal(element('practice-score').textContent, 'Score: 2 / 24');
+  assert.equal(element('practice-score').textContent, 'Score: 0 / 3');
   assert.match(cell(table, 0, 0).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 1).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 'output').classes, /bg-rose-100/);
@@ -451,4 +452,51 @@ test('check button checks first, then loads a new question', () => {
   element('btn-check-practice').dispatch('click');
   assert.equal(LB.practice.state.checked, false);
   assert.notEqual(LB.practice.state.question, first);
+});
+
+test('truth-table marks are awarded per completely correct column', () => {
+  const { element, LB } = createWorkbench();
+  element('tab-practice').dispatch('click');
+  const table = element('practice-table');
+  const { state } = LB.practice;
+  const rows = 2 ** state.question.variables.length;
+  const columns = [...state.question.subExpressions.map((node, i) => [i, node]), ['output', state.question.ast]];
+  const value = (node, r) => {
+    const env = {};
+    state.question.variables.forEach((v, i) => { env[v] = (r >> (state.question.variables.length - 1 - i)) & 1; });
+    return LB.algebra.evaluateAst(node, env);
+  };
+  columns.forEach(([key, node]) => {
+    for (let r = 0; r < rows; r++) {
+      const guess = value(node, r);
+      clickCell(table, r, key);
+      if (guess === 1) clickCell(table, r, key);
+    }
+  });
+  element('btn-check-practice').dispatch('click');
+  assert.equal(element('practice-score').textContent, `Score: ${columns.length} / ${columns.length}`);
+});
+
+test('all six conversions are available with the right pane contents', () => {
+  const { element, context, LB } = createWorkbench();
+  const expected = {
+    truth: ['practice-question', 'practice-table-panel'],
+    circuitTruth: ['practice-circuit', 'practice-table-panel'],
+    gates: ['practice-table-panel', 'practice-circuit'],
+    exprGates: ['practice-question', 'practice-circuit'],
+    choose: ['practice-circuit', 'practice-choices'],
+    tableChoose: ['practice-table-panel', 'practice-choices']
+  };
+  Object.entries(expected).forEach(([activity, [info, answer]]) => {
+    switchActivity(element, context, activity);
+    assert.equal(LB.practice.state.activity, activity);
+    assert.equal(element(info).parentNode, element('practice-info-panel'), `${activity} info`);
+    assert.equal(element(answer).parentNode, element('practice-answer-panel'), `${activity} answer`);
+  });
+  switchActivity(element, context, 'circuitTruth');
+  assert.equal(cell(element('practice-table'), 0, 'output').value, '?');
+  assert.doesNotMatch(element('practice-table').innerHTML, /data-column="0"/);
+  switchActivity(element, context, 'tableChoose');
+  assert.doesNotMatch(element('practice-table').innerHTML, /practice-cell/);
+  assert.ok(LB.practice.state.choices.length >= 3);
 });
