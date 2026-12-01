@@ -4,9 +4,29 @@ A workbench for boolean logic expressions, gates and truth tables
 Open `index.html` in a browser to use the workbench. The generated `style.css`
 is committed so no build is needed to run it.
 
-In Practice Mode, click intermediate and output cells to enter answers. The
-score checks the currently visible cells; hiding intermediate steps preserves
-their answers until you reset practice or change the expression.
+The **Explore** tab is the original workbench. The **Practice** tab generates
+self-marking questions from curriculum-aligned pools (AQA GCSE 8525 3.2.7 and
+A-Level 7517 4.1.3; no stateful logic):
+
+- *Fill in the truth table* — toggle blank intermediate and output cells to
+  0/1, then check your answers.
+- *Complete the circuit* — pick the missing gate types from a palette, using
+  the truth table as the reference. Intermediate column headers are hidden so
+  they do not disclose the missing gates. Select a gate again to change it.
+- *Choose the expression* — match one of four expressions (one correct, three
+  functionally distinct generated distractors) to the circuit shown.
+
+Wrong answers show a topic hint. Session scores accumulate in the toolbar and
+the last 20 results persist in `localStorage`.
+
+Each new question randomly selects an activity. **Advanced mode** switches to
+the A-Level question pool; leaving it unchecked uses the GCSE pool. Changing
+the checkbox starts a new question.
+
+The banner switches between Explore and Practice. In each practice activity the
+instructions appear above the reference on the left and the answer area on the
+right (stacked on smaller screens). The gate picker shows both names and shapes;
+the question and answer buttons sit below the panes.
 
 Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
@@ -37,8 +57,9 @@ tailwindcss -i input.css -o style.css --minify
 ```
 
 For development, add `--watch` to rebuild automatically. `input.css`
-explicitly scans `index.html`, including its JavaScript-generated classes; no
-`--content` argument or npm installation is needed. Deploy `index.html`,
+explicitly scans `index.html`; no `--content` argument or npm installation is
+needed. Styles used by the practice layout and truth-table states are in
+`app.css`. Deploy `index.html`,
 `style.css`, `app.css`, the `js/` modules, and the favicon and manifest files
 together. Custom styles are in `app.css`.
 
