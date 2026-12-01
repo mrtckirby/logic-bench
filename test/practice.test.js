@@ -94,18 +94,13 @@ function createWorkbench() {
   return { element, documentListeners, selection, context, clipboardItems, gateButtons, LB: context.LogicBench };
 }
 
-function switchToGates(element) {
-  // Dispatching the activity change creates the question directly; clicking the
-  // practice tab first would advance the deterministic question index.
-  const activity = element('practice-activity');
-  activity.value = 'gates';
-  activity.dispatch('change');
-}
-
-function switchActivity(element, activity) {
-  const select = element('practice-activity');
-  select.value = activity;
-  select.dispatch('change');
+function switchActivity(element, context, activity) {
+  const randomValue = { truth: 0, gates: 0.4, choose: 0.9 }[activity];
+  context.Math.random = () => {
+    context.Math.random = () => 0;
+    return randomValue;
+  };
+  element('btn-new-question').dispatch('click');
 }
 
 function clickChoice(element, index) {
@@ -230,6 +225,21 @@ test('practice tab starts a truth-table question and hides explore view', () => 
   assert.equal(element('practice-view').classList.contains('hidden'), true);
 });
 
+test('the first practice question also chooses its activity randomly', () => {
+  const { element, context, LB } = createWorkbench();
+  context.Math.random = () => {
+    context.Math.random = () => 0;
+    return 0.9;
+  };
+  element('tab-practice').dispatch('click');
+  assert.equal(LB.practice.state.activity, 'choose');
+  assert.equal(LB.practice.state.choices.length, 4);
+  const question = LB.practice.state.question;
+  element('tab-explore').dispatch('click');
+  element('tab-practice').dispatch('click');
+  assert.equal(LB.practice.state.question, question);
+});
+
 test('truth-table practice blanks, edits and checks answers', () => {
   const { element } = createWorkbench();
   element('tab-practice').dispatch('click');
@@ -260,8 +270,8 @@ test('truth-table practice blanks, edits and checks answers', () => {
 });
 
 test('gate-picking blanks gates, assigns via palette and scores', () => {
-  const { element, LB, gateButtons } = createWorkbench();
-  switchToGates(element);
+  const { element, LB, gateButtons, context } = createWorkbench();
+  switchActivity(element, context, 'gates');
 
   // GCSE pool[0] = Q = (A AND B) OR NOT C -> gates AND, NOT, OR, all blanked
   const circuit = element('practice-circuit');
@@ -303,8 +313,8 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
 });
 
 test('gate palette closes on escape and outside clicks', () => {
-  const { element, documentListeners } = createWorkbench();
-  switchToGates(element);
+  const { element, documentListeners, context } = createWorkbench();
+  switchActivity(element, context, 'gates');
   clickBlankGate(element, 0);
   assert.equal(element('gate-palette').classList.contains('hidden'), false);
   documentListeners.keydown({ key: 'Escape' });
@@ -316,7 +326,7 @@ test('gate palette closes on escape and outside clicks', () => {
 
 test('choose-the-expression offers valid distractors and scores the selection', () => {
   const { element, LB, context } = createWorkbench();
-  switchActivity(element, 'choose');
+  switchActivity(element, context, 'choose');
 
   const state = LB.practice.state;
   assert.equal(state.choices.length, 4);
@@ -353,7 +363,7 @@ test('choose-the-expression offers valid distractors and scores the selection', 
 
 test('session results accumulate and persist to localStorage', () => {
   const { element, context } = createWorkbench();
-  switchActivity(element, 'choose');
+  switchActivity(element, context, 'choose');
   const state = context.LogicBench.practice.state;
   clickChoice(element, state.choices.findIndex(c => c.correct));
   element('btn-check-practice').dispatch('click');
@@ -365,15 +375,40 @@ test('session results accumulate and persist to localStorage', () => {
   assert.equal(stored[0].correct, 1);
 });
 
-test('tier selection switches the question pool', () => {
+test('advanced mode switches the question pool in both directions', () => {
   const { element, LB } = createWorkbench();
   element('tab-practice').dispatch('click');
   assert.equal(LB.practice.state.question.variables.join(','), 'A,B,C');
-  const tier = element('practice-tier');
-  tier.value = 'alevel';
-  tier.dispatch('change');
+  const advanced = element('practice-advanced');
+  advanced.checked = true;
+  advanced.dispatch('change');
+  assert.equal(LB.practice.state.tier, 'alevel');
   assert.equal(LB.practice.state.question.variables.join(','), 'A,B,C,D');
   assert.match(element('practice-table-summary').innerHTML, /16/);
+  advanced.checked = false;
+  advanced.dispatch('change');
+  assert.equal(LB.practice.state.tier, 'gcse');
+  assert.equal(LB.practice.state.question.variables.join(','), 'A,B,C');
+});
+
+test('new questions randomly select activities and reset previous answers', () => {
+  const { element, context, LB, gateButtons } = createWorkbench();
+  switchActivity(element, context, 'gates');
+  assert.equal(LB.practice.state.activity, 'gates');
+  clickBlankGate(element, 0);
+  gateButtons[0].dispatch('click');
+  switchActivity(element, context, 'choose');
+  assert.equal(LB.practice.state.activity, 'choose');
+  assert.equal(Object.keys(LB.practice.state.gateGuesses).length, 0);
+  assert.equal(element('practice-circuit').parentNode, element('practice-info-panel'));
+  clickChoice(element, 0);
+  switchActivity(element, context, 'truth');
+  assert.equal(LB.practice.state.activity, 'truth');
+  assert.equal(LB.practice.state.selected, null);
+  assert.equal(element('practice-table-panel').parentNode, element('practice-answer-panel'));
+  assert.equal(cell(element('practice-table'), 0, 'output').value, '?');
+  switchActivity(element, context, 'truth');
+  assert.equal(LB.practice.state.activity, 'truth');
 });
 
 test('copying the notation preserves operators, grouping and nested overbars', () => {

@@ -19,6 +19,10 @@ A-Level 7517 4.1.3; no stateful logic):
 Wrong answers show a topic hint. Session scores accumulate in the toolbar and
 the last 20 results persist in `localStorage`.
 
+Each new question randomly selects an activity. **Advanced mode** switches to
+the A-Level question pool; leaving it unchecked uses the GCSE pool. Changing
+the checkbox starts a new question.
+
 The banner switches between Explore and Practice. In each practice activity the
 instructions appear above the reference on the left and the answer area on the
 right (stacked on smaller screens). The gate picker shows both names and shapes;

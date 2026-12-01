@@ -14,6 +14,8 @@ window.LogicBench = window.LogicBench || {};
     return LB.questions.BANK[state.tier];
   }
 
+  const activities = ['truth', 'gates', 'choose'];
+
   const state = {
     tier: 'gcse',
     activity: 'truth',
@@ -169,7 +171,7 @@ window.LogicBench = window.LogicBench || {};
   }
 
   function newQuestion() {
-    closePalette();
+    setActivity(activities[Math.floor(Math.random() * activities.length)]);
     const pool = bank();
     let idx = Math.floor(Math.random() * pool.length);
     if (pool.length > 1 && idx === state.lastIndex) {
@@ -347,8 +349,7 @@ window.LogicBench = window.LogicBench || {};
 
   function init() {
     dom = {
-      tier: document.getElementById('practice-tier'),
-      activity: document.getElementById('practice-activity'),
+      advanced: document.getElementById('practice-advanced'),
       infoPanel: document.getElementById('practice-info-panel'),
       answerPanel: document.getElementById('practice-answer-panel'),
       infoHeading: document.getElementById('practice-info-heading'),
@@ -367,12 +368,9 @@ window.LogicBench = window.LogicBench || {};
     };
 
     setActivity(state.activity);
-    dom.tier.addEventListener('change', () => {
-      state.tier = dom.tier.value;
-      newQuestion();
-    });
-    dom.activity.addEventListener('change', () => {
-      setActivity(dom.activity.value);
+    dom.advanced.addEventListener('change', () => {
+      state.tier = dom.advanced.checked ? 'alevel' : 'gcse';
+      state.lastIndex = -1;
       newQuestion();
     });
     document.getElementById('btn-new-question').addEventListener('click', newQuestion);
