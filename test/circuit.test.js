@@ -16,6 +16,19 @@ context.parseExpression = LB.parser.parseExpression;
 const variable = name => ({ type: 'VAR', name });
 const and = { type: 'AND', left: variable('A'), right: variable('B') };
 
+test('a chosen practice gate displays the guessed symbol rather than the answer', () => {
+  const { ast, outputName } = context.parseExpression('Q = A AND B');
+  for (const guess of ['AND', 'OR', 'XOR', 'NOT']) {
+    const svg = renderCircuitSvg(outputName, ast, ['A', 'B'], {
+      practice: { blanks: new Set([0]), guesses: { 0: guess }, checked: false }
+    });
+    assert.match(svg, new RegExp(`<g class="gate-${guess.toLowerCase()}">`));
+    assert.match(svg, new RegExp(`aria-label="${guess} gate: change its type"`));
+    assert.doesNotMatch(svg, /stroke-dasharray/);
+    if (guess !== 'AND') assert.doesNotMatch(svg, /class="gate-and"/);
+  }
+});
+
 test('larger gates use a compact layout for a short chain', () => {
   const { ast, outputName } = context.parseExpression('Q = NOT NOT A');
   renderCircuitSvg(outputName, ast, ['A']);

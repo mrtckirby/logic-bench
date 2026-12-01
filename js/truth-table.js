@@ -63,7 +63,11 @@ function render(ctx, practice = null) {
 
   // Intermediate Sub-Expression Columns
   if (showIntermediate && subExpressions.length > 0) {
-    subExpressions.forEach(subNode => {
+    subExpressions.forEach((subNode, index) => {
+      if (practice && practice.hideIntermediateHeaders) {
+        theadHtml += `<th class="truth-table-intermediate" aria-label="Intermediate step ${index + 1}"></th>`;
+        return;
+      }
       const miniHtml = LB.algebra.renderBooleanHtml(subNode, 0, false);
       theadHtml += `<th class="truth-table-intermediate py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
         <span class="inline-flex items-baseline bool-mini">${miniHtml}</span>

@@ -210,30 +210,7 @@ body {
 .practice-circuit svg { max-width: 100%; height: auto; }
 .practice-choices:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
 
-.practice-settings-button, .practice-settings button, .practice-settings select {
-  padding: 6px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #fff;
-  color: #334155;
-}
-
-.practice-settings-button, .practice-settings button { cursor: pointer; }
-.practice-settings {
-  width: min(420px, calc(100% - 32px));
-  margin: auto;
-  padding: 24px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  color: #0f172a;
-  box-shadow: 0 12px 30px #0003;
-}
-.practice-settings::backdrop { background: #0f172a80; }
-.practice-settings h2 { font-size: 1.125rem; font-weight: 700; margin-bottom: 16px; }
-.practice-settings fieldset { display: grid; gap: 8px; margin-bottom: 16px; }
-.practice-settings legend { font-weight: 600; margin-bottom: 8px; }
-.practice-settings label { display: block; }
-.practice-settings select { display: block; margin: 8px 0 20px; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 .truth-table-header { position: sticky; top: 0; z-index: 1; }
 .truth-table-header th { padding: 10px 12px; vertical-align: baseline; font-family: 'JetBrains Mono', monospace; background: #1e293b; color: #fff; }
@@ -294,9 +271,6 @@ body {
   stroke-width: 1.8;
   stroke-linejoin: round;
 }
-.gate-palette[data-display="names"] .gate-option-shape,
-.gate-palette[data-display="shapes"] .gate-option-name { display: none; }
-
 .gate-palette button:hover, .gate-palette button:focus-visible {
   background: #eef2ff;
   color: #3730a3;

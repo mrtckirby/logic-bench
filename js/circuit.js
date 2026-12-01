@@ -183,25 +183,30 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     if (x1 !== x2 || y1 !== y2) wires.push({ net, x1, y1, x2, y2 });
   }
 
+  function displayedType(gate) {
+    const index = gateNodes.indexOf(gate);
+    return practice && practice.blanks.has(index) ? practice.guesses[index] : gate.type;
+  }
+
   // Pin offsets are scaled to match the SVG gate symbols below.
   function getGateInputPin(gate, pinIndex) {
-    if (gate.type === 'NOT') {
-      return { x: gate.x, y: gate.y };
-    }
-    // Binary gates have top and bottom pins.
-    const offsetY = (pinIndex === 0 ? -11 : 11) * GATE_SCALE;
+    const type = displayedType(gate);
+    const offsetY = gate.type === 'NOT' ? 0 : (pinIndex === 0 ? -11 : 11) * GATE_SCALE;
     // Slight inset for OR/XOR curved back edge so wire touches symbol cleanly
-    const insetX = showShapes ? (gate.type === 'OR' ? 5 : gate.type === 'XOR' ? -1 : 0) * GATE_SCALE : 0;
+    const insetX = showShapes
+      ? (type === 'OR' ? (offsetY === 0 ? 8.25 : 5) : type === 'XOR' ? (offsetY === 0 ? 2.25 : -1) : 0) * GATE_SCALE
+      : 0;
     return { x: gate.x + insetX, y: gate.y + offsetY };
   }
 
   // Helper to get output pin coordinates of a gate
   function getGateOutputPin(gate) {
+    const type = displayedType(gate);
     if (!showShapes) return { x: gate.x + GATE_W, y: gate.y };
-    if (gate.type === 'NOT') {
+    if (type === 'NOT') {
       return { x: gate.x + 56 * GATE_SCALE, y: gate.y };
     }
-    if (gate.type === 'AND') {
+    if (type === 'AND') {
       return { x: gate.x + 54 * GATE_SCALE, y: gate.y };
     }
     return { x: gate.x + GATE_W, y: gate.y };
@@ -332,27 +337,33 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
 
   // Render authentic IEEE Logic Gate symbols
   gateNodes.forEach((gate, gateIndex) => {
-    const { x, y, type } = gate;
+    const { x, y } = gate;
     const top = y - 22;
     const blank = practice && practice.blanks.has(gateIndex);
+    const guess = blank ? practice.guesses[gateIndex] : null;
+    const type = blank ? guess : gate.type;
     const blankAttrs = blank
-      ? ` class="gate-blank" data-gate-index="${gateIndex}" tabindex="0" role="button" aria-label="Missing gate: choose its type"`
+      ? ` class="gate-blank" data-gate-index="${gateIndex}" tabindex="0" role="button" aria-label="${guess ? `${guess} gate: change its type` : 'Missing gate: choose its type'}${practice.checked ? (guess === gate.type ? ', correct' : ', incorrect') : ''}"`
       : '';
     svgParts.push(`<g transform="translate(${x} ${y}) scale(${GATE_SCALE}) translate(${-x} ${-y})"${blankAttrs}>`);
 
-    if (blank) {
-      const guess = practice.guesses[gateIndex];
+    if (blank && guess) {
+      const fill = practice.checked ? (guess === gate.type ? '#d1fae5' : '#ffe4e6') : 'transparent';
+      const stroke = practice.checked ? (guess === gate.type ? '#059669' : '#e11d48') : 'transparent';
+      svgParts.push(`<rect class="gate-choice-feedback" x="${x - 8}" y="${top - 4}" width="80" height="52" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${STROKE_WIDTH / GATE_SCALE}"/>`);
+    }
+
+    if (blank && !guess) {
       let fill = '#ffffff', stroke = '#64748b', textColor = '#475569';
       if (practice.checked) {
-        const correct = guess === type;
-        fill = correct ? '#d1fae5' : '#ffe4e6';
-        stroke = correct ? '#059669' : '#e11d48';
-        textColor = correct ? '#065f46' : '#9f1239';
+        fill = '#ffe4e6';
+        stroke = '#e11d48';
+        textColor = '#9f1239';
       }
       svgParts.push(`
         <rect x="${x}" y="${top}" width="64" height="44" rx="6"
               fill="${fill}" stroke="${stroke}" stroke-width="${STROKE_WIDTH / GATE_SCALE}" stroke-dasharray="5 3"/>
-        <text x="${x + 32}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${textColor}">${guess || '?'}</text>
+        <text x="${x + 32}" y="${y + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${textColor}">?</text>
       `);
     } else if (!showShapes) {
       const colors = {

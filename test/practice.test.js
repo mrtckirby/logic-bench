@@ -34,8 +34,6 @@ function createWorkbench() {
         addEventListener(type, handler) { listeners[type] = handler; },
         dispatch(type, event = {}) { return listeners[type](event); },
         appendChild(child) { child.parentNode = this; },
-        showModal() { this.open = true; },
-        close() { this.open = false; },
         setAttribute() {},
         focus() {},
         querySelector() { return null; },
@@ -232,7 +230,7 @@ test('practice tab starts a truth-table question and hides explore view', () => 
   assert.equal(element('practice-view').classList.contains('hidden'), true);
 });
 
-test('truth-table practice blanks, edits, checks and reveals answers', () => {
+test('truth-table practice blanks, edits and checks answers', () => {
   const { element } = createWorkbench();
   element('tab-practice').dispatch('click');
   const table = element('practice-table');
@@ -256,56 +254,9 @@ test('truth-table practice blanks, edits, checks and reveals answers', () => {
   assert.match(cell(table, 0, 1).classes, /bg-emerald-100/);
   assert.match(cell(table, 0, 'output').classes, /bg-rose-100/);
 
-  element('btn-reveal-answers').dispatch('click');
-  assert.equal(element('practice-score').textContent, 'Answers revealed');
+  clickCell(table, 0, 'output');
   assert.equal(cell(table, 0, 'output').value, '1');
-  element('btn-check-practice').dispatch('click');
-  assert.equal(element('practice-score').textContent, 'Score: 24 / 24');
-});
-
-test('blank column options change which cells are scored', () => {
-  const { element } = createWorkbench();
-  element('tab-practice').dispatch('click');
-  const table = element('practice-table');
-
-  const intermediate = element('practice-blank-intermediate');
-  intermediate.checked = false;
-  intermediate.dispatch('change');
-  assert.doesNotMatch(table.innerHTML, /data-column="0"[^>]*class="practice-cell/);
-  assert.match(table.innerHTML, /bool-mini/); // intermediate columns shown with values
-  element('btn-check-practice').dispatch('click');
-  assert.equal(element('practice-score').textContent, 'Score: 0 / 8');
-
-  const output = element('practice-blank-output');
-  output.checked = false;
-  output.dispatch('change');
-  assert.doesNotMatch(table.innerHTML, /practice-cell/);
-  element('btn-check-practice').dispatch('click');
-  assert.equal(element('practice-score').textContent, 'Score: 0 / 0');
-});
-
-test('settings preserve answers and change gate palette presentation', () => {
-  const { element, LB, gateButtons } = createWorkbench();
-  element('tab-practice').dispatch('click');
-  clickCell(element('practice-table'), 0, 'output');
-  element('btn-practice-settings').dispatch('click');
-  assert.equal(element('practice-settings').open, true);
-  const intermediate = element('practice-blank-intermediate');
-  intermediate.checked = false;
-  intermediate.dispatch('change');
-  assert.equal(cell(element('practice-table'), 0, 'output').value, '0');
-  element('btn-close-settings').dispatch('click');
-  assert.equal(element('practice-settings').open, false);
-
-  switchToGates(element);
-  for (const display of ['names', 'shapes', 'both']) {
-    element('practice-gate-options').value = display;
-    element('practice-gate-options').dispatch('change');
-    assert.equal(element('gate-palette').dataset.display, display);
-    clickBlankGate(element, 0);
-    gateButtons[0].dispatch('click');
-    assert.equal(LB.practice.state.gateGuesses[0], 'AND');
-  }
+  assert.equal(element('practice-score').textContent, '');
 });
 
 test('gate-picking blanks gates, assigns via palette and scores', () => {
@@ -317,7 +268,11 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
   assert.equal((circuit.innerHTML.match(/class="gate-blank"/g) || []).length, 3);
   assert.equal(element('practice-table-panel').parentNode, element('practice-info-panel'));
   assert.equal(element('practice-circuit').parentNode, element('practice-answer-panel'));
-  assert.match(element('practice-table').innerHTML, /<thead/); // reference table shown
+  const table = element('practice-table').innerHTML;
+  assert.equal((table.match(/class="truth-table-intermediate" aria-label="Intermediate step \d+"><\/th>/g) || []).length, 2);
+  assert.doesNotMatch(table, /bool-mini/);
+  assert.doesNotMatch(table, /practice-cell/);
+  assert.match(table, /truth-table-output[^>]*>Q<\/th>/);
 
   // Palette opens on click and assigns a gate type
   clickBlankGate(element, 0);
@@ -325,19 +280,24 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
   gateButtons[0].dispatch('click'); // AND (correct for gate 0)
   assert.equal(element('gate-palette').classList.contains('hidden'), true);
   assert.equal(LB.practice.state.gateGuesses[0], 'AND');
+  assert.match(circuit.innerHTML, /aria-label="AND gate: change its type"[\s\S]*?<g class="gate-and">/);
 
   // Keyboard access opens the palette too
   clickBlankGate(element, 1, 'Enter');
   assert.equal(element('gate-palette').classList.contains('hidden'), false);
   gateButtons[1].dispatch('click'); // OR (wrong for gate 1, a NOT)
   assert.equal(LB.practice.state.gateGuesses[1], 'OR');
+  assert.match(circuit.innerHTML, /aria-label="OR gate: change its type"[\s\S]*?<g class="gate-or">/);
 
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 1 / 3');
   assert.match(circuit.innerHTML, /fill="#d1fae5"/); // correct gate marked green
   assert.match(circuit.innerHTML, /fill="#ffe4e6"/); // wrong/unanswered marked red
 
-  element('btn-reveal-answers').dispatch('click');
+  clickBlankGate(element, 1, 'Enter');
+  gateButtons[3].dispatch('click'); // replace wrong answer with NOT
+  clickBlankGate(element, 2);
+  gateButtons[1].dispatch('click');
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 3 / 3');
 });

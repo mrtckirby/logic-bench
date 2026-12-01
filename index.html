@@ -242,13 +242,9 @@
             <option value="choose">Choose the expression</option>
           </select>
         </label>
-        <button id="btn-practice-settings" type="button" class="practice-settings-button">Settings</button>
         <span class="flex-1"></span>
         <span id="practice-history" class="text-xs text-slate-500"></span>
         <span id="practice-score" class="text-xs font-bold text-slate-700" role="status" aria-live="polite"></span>
-        <button id="btn-new-question" class="text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer">New question</button>
-        <button id="btn-reveal-answers" class="text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-md cursor-pointer">Reveal</button>
-        <button id="btn-check-practice" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-md shadow-sm cursor-pointer">Check answers</button>
         <p id="practice-hint" class="w-full text-xs text-amber-800" role="status"></p>
       </div>
 
@@ -276,25 +272,14 @@
         </section>
       </div>
 
-      <dialog id="practice-settings" class="practice-settings" aria-labelledby="practice-settings-title">
-        <h2 id="practice-settings-title">Practice settings</h2>
-        <fieldset>
-          <legend>Truth table</legend>
-          <label><input id="practice-blank-intermediate" type="checkbox" checked> Blank intermediate steps</label>
-          <label><input id="practice-blank-output" type="checkbox" checked> Blank output column</label>
-        </fieldset>
-        <label for="practice-gate-options">Gate choices</label>
-        <select id="practice-gate-options">
-          <option value="both">Names and shapes</option>
-          <option value="names">Names only</option>
-          <option value="shapes">Shapes only</option>
-        </select>
-        <button id="btn-close-settings" type="button">Close</button>
-      </dialog>
+      <div class="practice-actions bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <button id="btn-new-question" class="text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer">New question</button>
+        <button id="btn-check-practice" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-md shadow-sm cursor-pointer">Check answers</button>
+      </div>
     </section>
 
     <!-- Gate picker palette (practice: complete the circuit) -->
-    <div id="gate-palette" class="gate-palette hidden" role="menu" aria-label="Choose gate type" data-display="both">
+    <div id="gate-palette" class="gate-palette hidden" role="menu" aria-label="Choose gate type">
       <button type="button" data-gate="AND" role="menuitem" aria-label="AND"><svg class="gate-option-shape" aria-hidden="true" viewBox="0 0 36 24"><path d="M4 3h12a9 9 0 0 1 0 18H4V3z"/></svg><span class="gate-option-name">AND</span></button>
       <button type="button" data-gate="OR" role="menuitem" aria-label="OR"><svg class="gate-option-shape" aria-hidden="true" viewBox="0 0 36 24"><path d="M4 3c8 0 16 2 22 9-6 7-14 9-22 9 4-6 4-12 0-18z"/></svg><span class="gate-option-name">OR</span></button>
       <button type="button" data-gate="XOR" role="menuitem" aria-label="XOR"><svg class="gate-option-shape" aria-hidden="true" viewBox="0 0 36 24"><path d="M2 3c4 6 4 12 0 18M7 3c8 0 16 2 22 9-6 7-14 9-22 9 4-6 4-12 0-18z"/></svg><span class="gate-option-name">XOR</span></button>

@@ -18,8 +18,6 @@ window.LogicBench = window.LogicBench || {};
     tier: 'gcse',
     activity: 'truth',
     question: null,
-    blankIntermediate: true,
-    blankOutput: true,
     guesses: {},
     gates: [],      // analyzeGates() output for the current question
     blanks: new Set(),
@@ -58,8 +56,8 @@ window.LogicBench = window.LogicBench || {};
     dom.question.innerHTML =
       `<span class="bool-var">${q.outputName}</span><span class="bool-op">=</span>${LB.algebra.renderBooleanHtml(q.ast, 0, false)}`;
     LB.truthTable.render(practiceCtx(), {
-      blankIntermediate: state.blankIntermediate,
-      blankOutput: state.blankOutput,
+      blankIntermediate: true,
+      blankOutput: true,
       guesses: state.guesses,
       checked: state.checked
     });
@@ -74,6 +72,7 @@ window.LogicBench = window.LogicBench || {};
     LB.truthTable.render(practiceCtx(), {
       blankIntermediate: false,
       blankOutput: false,
+      hideIntermediateHeaders: true,
       guesses: {},
       checked: false
     });
@@ -197,14 +196,10 @@ window.LogicBench = window.LogicBench || {};
 
   // Mirrors the columns rendered as practice cells by the truth-table module.
   function blankedColumns() {
-    const columns = [];
-    if (state.blankIntermediate) {
-      state.question.subExpressions.forEach((node, index) => columns.push({ key: index, node }));
-    }
-    if (state.blankOutput) {
-      columns.push({ key: 'output', node: state.question.ast });
-    }
-    return columns;
+    return [
+      ...state.question.subExpressions.map((node, index) => ({ key: index, node })),
+      { key: 'output', node: state.question.ast }
+    ];
   }
 
   function checkGateAnswers() {
@@ -269,45 +264,6 @@ window.LogicBench = window.LogicBench || {};
       : 'text-xs font-bold text-amber-800';
     if (correctCount < totalCells) dom.hint.textContent = state.hint;
     recordResult(correctCount, totalCells);
-    render();
-  }
-
-  function revealAnswers() {
-    if (!state.question) return;
-    if (state.activity === 'choose') {
-      state.selected = state.choices.findIndex(choice => choice.correct);
-      state.checked = true;
-      dom.score.textContent = 'Answer revealed';
-      dom.score.className = 'text-xs font-bold text-slate-700';
-      render();
-      return;
-    }
-    if (state.activity === 'gates') {
-      state.blanks.forEach(i => {
-        state.gateGuesses[i] = state.gates[i].type;
-      });
-      state.checked = true;
-      dom.score.textContent = 'Answers revealed';
-      dom.score.className = 'text-xs font-bold text-slate-700';
-      render();
-      return;
-    }
-    const q = state.question;
-    const columns = blankedColumns();
-    const numVars = q.variables.length;
-    const numRows = Math.pow(2, numVars);
-    for (let r = 0; r < numRows; r++) {
-      const env = {};
-      q.variables.forEach((v, idx) => {
-        env[v] = (r >> (numVars - 1 - idx)) & 1;
-      });
-      columns.forEach(({ key, node }) => {
-        state.guesses[`${r}:${key}`] = LB.algebra.evaluateAst(node, env);
-      });
-    }
-    state.checked = true;
-    dom.score.textContent = 'Answers revealed';
-    dom.score.className = 'text-xs font-bold text-slate-700';
     render();
   }
 
@@ -393,10 +349,6 @@ window.LogicBench = window.LogicBench || {};
     dom = {
       tier: document.getElementById('practice-tier'),
       activity: document.getElementById('practice-activity'),
-      blankIntermediate: document.getElementById('practice-blank-intermediate'),
-      blankOutput: document.getElementById('practice-blank-output'),
-      gateOptions: document.getElementById('practice-gate-options'),
-      settings: document.getElementById('practice-settings'),
       infoPanel: document.getElementById('practice-info-panel'),
       answerPanel: document.getElementById('practice-answer-panel'),
       infoHeading: document.getElementById('practice-info-heading'),
@@ -415,11 +367,6 @@ window.LogicBench = window.LogicBench || {};
     };
 
     setActivity(state.activity);
-    document.getElementById('btn-practice-settings').addEventListener('click', () => dom.settings.showModal());
-    document.getElementById('btn-close-settings').addEventListener('click', () => dom.settings.close());
-    dom.gateOptions.addEventListener('change', () => {
-      dom.palette.dataset.display = dom.gateOptions.value;
-    });
     dom.tier.addEventListener('change', () => {
       state.tier = dom.tier.value;
       newQuestion();
@@ -428,21 +375,8 @@ window.LogicBench = window.LogicBench || {};
       setActivity(dom.activity.value);
       newQuestion();
     });
-    dom.blankIntermediate.addEventListener('change', () => {
-      state.blankIntermediate = dom.blankIntermediate.checked;
-      state.checked = false;
-      dom.score.textContent = '';
-      render();
-    });
-    dom.blankOutput.addEventListener('change', () => {
-      state.blankOutput = dom.blankOutput.checked;
-      state.checked = false;
-      dom.score.textContent = '';
-      render();
-    });
     document.getElementById('btn-new-question').addEventListener('click', newQuestion);
     document.getElementById('btn-check-practice').addEventListener('click', checkAnswers);
-    document.getElementById('btn-reveal-answers').addEventListener('click', revealAnswers);
     dom.table.addEventListener('click', onTableClick);
 
     dom.choices.addEventListener('click', event => {
@@ -461,11 +395,14 @@ window.LogicBench = window.LogicBench || {};
     dom.palette.querySelectorAll('button').forEach(button => {
       button.addEventListener('click', () => {
         if (activeBlank === null) return;
-        state.gateGuesses[activeBlank] = button.getAttribute('data-gate');
+        const index = activeBlank;
+        state.gateGuesses[index] = button.getAttribute('data-gate');
         state.checked = false;
         dom.score.textContent = '';
         closePalette();
         render();
+        const gate = dom.circuit.querySelector(`.gate-blank[data-gate-index="${index}"]`);
+        if (gate) gate.focus();
       });
     });
     document.addEventListener('click', event => {
@@ -480,5 +417,5 @@ window.LogicBench = window.LogicBench || {};
     });
   }
 
-  LB.practice = { init, newQuestion, checkAnswers, revealAnswers, state };
+  LB.practice = { init, newQuestion, checkAnswers, state };
 })(window.LogicBench);

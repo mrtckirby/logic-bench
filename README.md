@@ -8,10 +8,11 @@ The **Explore** tab is the original workbench. The **Practice** tab generates
 self-marking questions from curriculum-aligned pools (AQA GCSE 8525 3.2.7 and
 A-Level 7517 4.1.3; no stateful logic):
 
-- *Fill in the truth table* — toggle blank intermediate and/or output cells to
-  0/1, then check or reveal. Column blanking is configurable.
+- *Fill in the truth table* — toggle blank intermediate and output cells to
+  0/1, then check your answers.
 - *Complete the circuit* — pick the missing gate types from a palette, using
-  the full truth table as the reference.
+  the truth table as the reference. Intermediate column headers are hidden so
+  they do not disclose the missing gates. Select a gate again to change it.
 - *Choose the expression* — match one of four expressions (one correct, three
   functionally distinct generated distractors) to the circuit shown.
 
@@ -20,8 +21,8 @@ the last 20 results persist in `localStorage`.
 
 The banner switches between Explore and Practice. In each practice activity the
 instructions appear above the reference on the left and the answer area on the
-right (stacked on smaller screens). Use **Settings** to choose which truth-table
-columns are blank and whether gate choices show names, shapes, or both.
+right (stacked on smaller screens). The gate picker shows both names and shapes;
+the question and answer buttons sit below the panes.
 
 Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
