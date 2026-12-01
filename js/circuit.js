@@ -121,13 +121,15 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     // Sort by desiredY so wires stay untangled
     col.sort((a, b) => a.desiredY - b.desiredY);
 
-    // Space gates vertically while honoring desiredY and minimum ROW_GAP_Y
-    const colTotalH = (col.length - 1) * ROW_GAP_Y;
-    let startY = (layoutHeight - colTotalH) / 2;
-
-    // If single gate in column, align directly with its desiredY
-    if (col.length === 1) {
-      startY = Math.max(TOP_MARGIN, Math.min(layoutHeight - BOTTOM_MARGIN, col[0].desiredY));
+    // Keep gates near their inputs, separating only those that would overlap.
+    const positions = [];
+    col.forEach((gate, index) => {
+      positions.push(Math.max(TOP_MARGIN, gate.desiredY,
+        index ? positions[index - 1] + ROW_GAP_Y : TOP_MARGIN));
+    });
+    for (let i = positions.length - 1; i >= 0; i--) {
+      positions[i] = Math.min(positions[i], i === positions.length - 1
+        ? layoutHeight - BOTTOM_MARGIN : positions[i + 1] - ROW_GAP_Y);
     }
 
     col.forEach(gate => {
@@ -140,7 +142,7 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     const gateX = nextColumnX + 8;
     col.forEach((gate, idx) => {
       gate.x = gateX;
-      gate.y = startY + idx * ROW_GAP_Y;
+      gate.y = positions[idx];
     });
     nextColumnX = gateX + GATE_W + 12;
     col.forEach(gate => {

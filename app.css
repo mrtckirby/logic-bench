@@ -236,9 +236,11 @@ body {
 .practice-settings select { display: block; margin: 8px 0 20px; }
 
 .truth-table-header { position: sticky; top: 0; z-index: 1; }
-.truth-table-header th { padding: 10px 12px; background: #1e293b; color: #fff; }
+.truth-table-header th { padding: 10px 12px; vertical-align: baseline; font-family: 'JetBrains Mono', monospace; background: #1e293b; color: #fff; }
 .truth-table-header th.truth-table-intermediate { background: #334155; color: #f1f5f9; }
 .truth-table-header th.truth-table-output { background: #312e81; color: #e0e7ff; }
+.truth-table-header .bool-mini { font: inherit; font-weight: 700; }
+.truth-table-header .bool-var { font-style: normal; }
 .truth-table-header .bool-not { border-top-color: currentColor; }
 .truth-table-header .bool-op { color: inherit; }
 .practice-cell { padding: 8px 12px; font-weight: 700; cursor: pointer; }

@@ -87,6 +87,7 @@ function diagramGeometry(svg) {
 for (const [expression, variables] of [
   ['Q = ((A OR B) AND NOT (A AND B)) XOR C', ['A', 'B', 'C']],
   ['Q = ((A AND B) OR (A AND B)) XOR (C AND D)', ['A', 'B', 'C', 'D']],
+  ['Q = A.B ^ C.!D', ['A', 'B', 'C', 'D']],
   ['Q = A OR (B AND (C XOR NOT D))', ['A', 'B', 'C', 'D']],
   ['Q = A AND A', ['A']]
 ]) {
@@ -130,6 +131,18 @@ for (const [expression, variables] of [
         }
       }
     }
+  });
+}
+
+for (const showShapes of [true, false]) {
+  test(`separately sourced gates avoid crossings and lower detours (${showShapes ? 'symbols' : 'rectangles'})`, () => {
+    const { ast, outputName } = context.parseExpression('Q = A.B ^ C.!D');
+    const svg = renderCircuitSvg(outputName, ast, ['A', 'B', 'C', 'D'], { showShapes });
+    const paths = [...svg.matchAll(/<path d="([^"]+)" data-net="[^"]+"/g)];
+    assert.ok(paths.length > 0);
+    assert.ok(paths.every(path => !path[1].includes(' M ')), 'no wire crossings');
+    const height = Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)[1]);
+    assert.equal(height, 344, 'no lower routing detour');
   });
 }
 
