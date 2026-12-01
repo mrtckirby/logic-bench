@@ -8,19 +8,23 @@ window.LogicBench = window.LogicBench || {};
 
 function renderPracticeCell(practice, row, column, actual) {
   const guess = practice.guesses[`${row}:${column}`];
+  let status = 'blank';
   let cellClasses = 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer select-none';
 
   if (practice.checked) {
+    status = guess === actual ? 'correct' : 'wrong';
     cellClasses = guess === actual
       ? 'bg-emerald-100 text-emerald-900 font-bold cursor-pointer select-none'
       : 'bg-rose-100 text-rose-900 font-bold cursor-pointer select-none';
   } else if (guess === 1) {
+    status = 'one';
     cellClasses = 'bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold cursor-pointer select-none';
   } else if (guess === 0) {
+    status = 'zero';
     cellClasses = 'bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold cursor-pointer select-none';
   }
 
-  return `<td data-row="${row}" data-column="${column}" class="practice-cell py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${guess ?? '?'}</td>`;
+  return `<td data-row="${row}" data-column="${column}" class="practice-cell practice-cell--${status} py-2 px-3 transition ${cellClasses}" title="Click to toggle 0 / 1">${guess ?? '?'}</td>`;
 }
 
 function render(ctx, practice = null) {
@@ -50,7 +54,7 @@ function render(ctx, practice = null) {
   }
 
   // Build Table Header
-  let theadHtml = '<thead class="bg-slate-800 text-white text-xs uppercase tracking-wider sticky top-0 z-10"><tr>';
+  let theadHtml = '<thead class="truth-table-header bg-slate-800 text-white text-xs uppercase tracking-wider sticky top-0 z-10"><tr>';
 
   // Input Variable Columns
   variables.forEach(v => {
@@ -61,14 +65,14 @@ function render(ctx, practice = null) {
   if (showIntermediate && subExpressions.length > 0) {
     subExpressions.forEach(subNode => {
       const miniHtml = LB.algebra.renderBooleanHtml(subNode, 0, false);
-      theadHtml += `<th class="py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
+      theadHtml += `<th class="truth-table-intermediate py-2 px-3 font-normal normal-case border-r border-slate-700 bg-slate-700/90 text-slate-100">
         <span class="inline-flex items-baseline bool-mini">${miniHtml}</span>
       </th>`;
     });
   }
 
   // Final Output Column
-  theadHtml += `<th class="py-2.5 px-3 font-mono-code font-bold bg-indigo-900 text-indigo-100">${outputName}</th>`;
+  theadHtml += `<th class="truth-table-output py-2.5 px-3 font-mono-code font-bold bg-indigo-900 text-indigo-100">${outputName}</th>`;
   theadHtml += '</tr></thead>';
 
   // Build Table Body (0..2^n - 1 in standard binary order)

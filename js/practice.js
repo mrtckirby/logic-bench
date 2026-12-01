@@ -68,9 +68,7 @@ window.LogicBench = window.LogicBench || {};
   function renderGatesActivity() {
     dom.instructions.textContent =
       'Each dashed gate is missing its type. Select a gate and choose AND, OR, XOR or NOT. ' +
-      'Use the truth table below to work out which gate belongs in each space.';
-    dom.question.innerHTML =
-      `<span class="bool-mini">Complete the circuit so it matches this truth table.</span>`;
+      'Use the truth table to work out which gate belongs in each space.';
     // The full truth table (intermediate steps revealed) is the reference for
     // deducing the missing gates.
     LB.truthTable.render(practiceCtx(), {
@@ -120,8 +118,6 @@ window.LogicBench = window.LogicBench || {};
     dom.instructions.textContent =
       'Four expressions are shown for an unknown circuit. Study the circuit diagram ' +
       'and pick the expression that matches it, then check your answer.';
-    dom.question.innerHTML =
-      '<span class="bool-mini">Which expression matches this circuit?</span>';
     LB.circuit.render(gateCtx(), { showNames: true, showShapes: true });
     renderChoices();
   }
@@ -146,16 +142,19 @@ window.LogicBench = window.LogicBench || {};
   }
 
   function setActivity(activity) {
+    closePalette();
     state.activity = activity;
     const isGates = activity === 'gates';
     const isChoose = activity === 'choose';
-    dom.truthOptions.classList.toggle('hidden', activity !== 'truth');
-    dom.choices.classList.toggle('hidden', !isChoose);
-    dom.circuitPanel.classList.toggle('hidden', activity === 'truth');
-    dom.circuitPanel.classList.toggle('flex', activity !== 'truth');
-    dom.tablePanel.classList.toggle('hidden', isChoose);
-    dom.tablePanel.classList.toggle('lg:col-span-7', !isGates);
-    dom.tablePanel.classList.toggle('lg:col-span-12', isGates);
+    dom.question.hidden = activity !== 'truth';
+    dom.tablePanel.hidden = isChoose;
+    dom.circuit.hidden = activity === 'truth';
+    dom.choices.hidden = !isChoose;
+    dom.infoHeading.textContent = isGates ? 'Truth Table' : isChoose ? 'Circuit Diagram' : 'Expression';
+    dom.answerHeading.textContent = isGates ? 'Circuit Diagram' : isChoose ? 'Choose the Expression' : 'Truth Table';
+    (isGates ? dom.infoPanel : dom.answerPanel).appendChild(dom.tablePanel);
+    (isChoose ? dom.infoPanel : dom.answerPanel).appendChild(dom.circuit);
+    dom.answerPanel.appendChild(dom.choices);
   }
 
   function chooseBlanks(gates) {
@@ -171,6 +170,7 @@ window.LogicBench = window.LogicBench || {};
   }
 
   function newQuestion() {
+    closePalette();
     const pool = bank();
     let idx = Math.floor(Math.random() * pool.length);
     if (pool.length > 1 && idx === state.lastIndex) {
@@ -362,9 +362,10 @@ window.LogicBench = window.LogicBench || {};
 
   function openPalette(gateIndex, x, y) {
     activeBlank = gateIndex;
-    dom.palette.style.left = `${x}px`;
-    dom.palette.style.top = `${y}px`;
     dom.palette.classList.remove('hidden');
+    const bounds = dom.palette.getBoundingClientRect();
+    dom.palette.style.left = `${Math.max(0, Math.min(x, window.innerWidth - bounds.width))}px`;
+    dom.palette.style.top = `${Math.max(0, Math.min(y, window.innerHeight - bounds.height))}px`;
     const first = dom.palette.querySelector('button');
     if (first && first.focus) first.focus();
   }
@@ -378,8 +379,9 @@ window.LogicBench = window.LogicBench || {};
     const gate = event.target.closest('.gate-blank');
     if (!gate || state.activity !== 'gates') return;
     event.preventDefault();
+    const bounds = gate.getBoundingClientRect();
     openPalette(Number(gate.getAttribute('data-gate-index')),
-      event.clientX || 0, (event.clientY || 0) + 8);
+      event.clientX || bounds.left, (event.clientY || bounds.bottom) + 8);
   }
 
   function onCircuitKeydown(event) {
@@ -393,14 +395,18 @@ window.LogicBench = window.LogicBench || {};
       activity: document.getElementById('practice-activity'),
       blankIntermediate: document.getElementById('practice-blank-intermediate'),
       blankOutput: document.getElementById('practice-blank-output'),
-      truthOptions: document.getElementById('truth-options'),
+      gateOptions: document.getElementById('practice-gate-options'),
+      settings: document.getElementById('practice-settings'),
+      infoPanel: document.getElementById('practice-info-panel'),
+      answerPanel: document.getElementById('practice-answer-panel'),
+      infoHeading: document.getElementById('practice-info-heading'),
+      answerHeading: document.getElementById('practice-answer-heading'),
       score: document.getElementById('practice-score'),
       hint: document.getElementById('practice-hint'),
       history: document.getElementById('practice-history'),
       question: document.getElementById('practice-question'),
       choices: document.getElementById('practice-choices'),
       instructions: document.getElementById('practice-instructions'),
-      circuitPanel: document.getElementById('practice-circuit-panel'),
       circuit: document.getElementById('practice-circuit'),
       tablePanel: document.getElementById('practice-table-panel'),
       table: document.getElementById('practice-table'),
@@ -408,6 +414,12 @@ window.LogicBench = window.LogicBench || {};
       palette: document.getElementById('gate-palette')
     };
 
+    setActivity(state.activity);
+    document.getElementById('btn-practice-settings').addEventListener('click', () => dom.settings.showModal());
+    document.getElementById('btn-close-settings').addEventListener('click', () => dom.settings.close());
+    dom.gateOptions.addEventListener('change', () => {
+      dom.palette.dataset.display = dom.gateOptions.value;
+    });
     dom.tier.addEventListener('change', () => {
       state.tier = dom.tier.value;
       newQuestion();

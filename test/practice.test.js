@@ -21,7 +21,7 @@ function createWorkbench() {
       const classes = new Set();
       elements.set(id, {
         value: '', checked: false, innerHTML: '', textContent: '', className: '',
-        style: {},
+        style: {}, dataset: {}, hidden: false, parentNode: null, open: false,
         classList: {
           add(...names) { names.forEach(name => classes.add(name)); },
           remove(...names) { names.forEach(name => classes.delete(name)); },
@@ -33,11 +33,14 @@ function createWorkbench() {
         },
         addEventListener(type, handler) { listeners[type] = handler; },
         dispatch(type, event = {}) { return listeners[type](event); },
+        appendChild(child) { child.parentNode = this; },
+        showModal() { this.open = true; },
+        close() { this.open = false; },
         setAttribute() {},
         focus() {},
         querySelector() { return null; },
         querySelectorAll() { return []; },
-        getBoundingClientRect() { return { top: 0, bottom: 0 }; }
+        getBoundingClientRect() { return { top: 0, bottom: 0, width: 0, height: 0 }; }
       });
     }
     return elements.get(id);
@@ -65,7 +68,7 @@ function createWorkbench() {
       getItem(key) { return Object.prototype.hasOwnProperty.call(this.store, key) ? this.store[key] : null; },
       setItem(key, value) { this.store[key] = String(value); }
     },
-    innerHeight: 800,
+    innerHeight: 800, innerWidth: 1200,
     scrollY: 0,
     addEventListener(type, handler) { windowListeners[type] = handler; },
     getSelection: () => selection
@@ -114,7 +117,7 @@ function clickChoice(element, index) {
 }
 
 function clickBlankGate(element, index, key) {
-  const gateEl = { getAttribute: () => String(index) };
+  const gateEl = { getAttribute: () => String(index), getBoundingClientRect: () => ({ left: 10, bottom: 20 }) };
   const event = {
     target: { closest: selector => (selector === '.gate-blank' ? gateEl : null) },
     preventDefault() {}, clientX: 10, clientY: 20
@@ -281,6 +284,30 @@ test('blank column options change which cells are scored', () => {
   assert.equal(element('practice-score').textContent, 'Score: 0 / 0');
 });
 
+test('settings preserve answers and change gate palette presentation', () => {
+  const { element, LB, gateButtons } = createWorkbench();
+  element('tab-practice').dispatch('click');
+  clickCell(element('practice-table'), 0, 'output');
+  element('btn-practice-settings').dispatch('click');
+  assert.equal(element('practice-settings').open, true);
+  const intermediate = element('practice-blank-intermediate');
+  intermediate.checked = false;
+  intermediate.dispatch('change');
+  assert.equal(cell(element('practice-table'), 0, 'output').value, '0');
+  element('btn-close-settings').dispatch('click');
+  assert.equal(element('practice-settings').open, false);
+
+  switchToGates(element);
+  for (const display of ['names', 'shapes', 'both']) {
+    element('practice-gate-options').value = display;
+    element('practice-gate-options').dispatch('change');
+    assert.equal(element('gate-palette').dataset.display, display);
+    clickBlankGate(element, 0);
+    gateButtons[0].dispatch('click');
+    assert.equal(LB.practice.state.gateGuesses[0], 'AND');
+  }
+});
+
 test('gate-picking blanks gates, assigns via palette and scores', () => {
   const { element, LB, gateButtons } = createWorkbench();
   switchToGates(element);
@@ -288,7 +315,8 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
   // GCSE pool[0] = Q = (A AND B) OR NOT C -> gates AND, NOT, OR, all blanked
   const circuit = element('practice-circuit');
   assert.equal((circuit.innerHTML.match(/class="gate-blank"/g) || []).length, 3);
-  assert.equal(element('practice-table-panel').classList.contains('lg:col-span-12'), true);
+  assert.equal(element('practice-table-panel').parentNode, element('practice-info-panel'));
+  assert.equal(element('practice-circuit').parentNode, element('practice-answer-panel'));
   assert.match(element('practice-table').innerHTML, /<thead/); // reference table shown
 
   // Palette opens on click and assigns a gate type
@@ -333,8 +361,10 @@ test('choose-the-expression offers valid distractors and scores the selection', 
   const state = LB.practice.state;
   assert.equal(state.choices.length, 4);
   assert.equal(state.choices.filter(c => c.correct).length, 1);
-  assert.equal(element('practice-table-panel').classList.contains('hidden'), true);
-  assert.equal(element('practice-circuit-panel').classList.contains('hidden'), false);
+  assert.equal(element('practice-table-panel').hidden, true);
+  assert.equal(element('practice-circuit').hidden, false);
+  assert.equal(element('practice-circuit').parentNode, element('practice-info-panel'));
+  assert.equal(element('practice-choices').parentNode, element('practice-answer-panel'));
   assert.match(element('practice-circuit').innerHTML, /<svg/);
   assert.doesNotMatch(element('practice-circuit').innerHTML, /gate-blank/);
 

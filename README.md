@@ -18,6 +18,11 @@ A-Level 7517 4.1.3; no stateful logic):
 Wrong answers show a topic hint. Session scores accumulate in the toolbar and
 the last 20 results persist in `localStorage`.
 
+The banner switches between Explore and Practice. In each practice activity the
+instructions appear above the reference on the left and the answer area on the
+right (stacked on smaller screens). Use **Settings** to choose which truth-table
+columns are blank and whether gate choices show names, shapes, or both.
+
 Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;
 their appearance can depend on the destination font.
@@ -47,8 +52,9 @@ tailwindcss -i input.css -o style.css --minify
 ```
 
 For development, add `--watch` to rebuild automatically. `input.css`
-explicitly scans `index.html`, including its JavaScript-generated classes; no
-`--content` argument or npm installation is needed. Deploy `index.html`,
+explicitly scans `index.html`; no `--content` argument or npm installation is
+needed. Styles used by the practice layout and truth-table states are in
+`app.css`. Deploy `index.html`,
 `style.css`, `app.css`, the `js/` modules, and the favicon and manifest files
 together. Custom styles are in `app.css`.
 
