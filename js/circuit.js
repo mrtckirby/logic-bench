@@ -348,9 +348,8 @@ function buildCircuitSvg(outputName, ast, variables, { showNames = true, showSha
     svgParts.push(`<g transform="translate(${x} ${y}) scale(${GATE_SCALE}) translate(${-x} ${-y})"${blankAttrs}>`);
 
     if (blank && guess) {
-      const fill = practice.checked ? (guess === gate.type ? '#d1fae5' : '#ffe4e6') : 'transparent';
-      const stroke = practice.checked ? (guess === gate.type ? '#059669' : '#e11d48') : 'transparent';
-      svgParts.push(`<rect class="gate-choice-feedback" x="${x - 8}" y="${top - 4}" width="80" height="52" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${STROKE_WIDTH / GATE_SCALE}"/>`);
+      const state = practice.checked ? (guess === gate.type ? ' gate-overlay--correct' : ' gate-overlay--wrong') : '';
+      svgParts.push(`<rect class="gate-overlay${state}" x="${x - 8}" y="${top - 4}" width="80" height="52" rx="6"/>`);
     }
 
     if (blank && !guess) {

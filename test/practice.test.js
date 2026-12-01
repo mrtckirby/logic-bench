@@ -100,7 +100,7 @@ function switchActivity(element, context, activity) {
     context.Math.random = () => 0;
     return randomValue;
   };
-  element('btn-new-question').dispatch('click');
+  context.LogicBench.practice.newQuestion();
 }
 
 function clickChoice(element, index) {
@@ -301,8 +301,9 @@ test('gate-picking blanks gates, assigns via palette and scores', () => {
 
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 1 / 3');
-  assert.match(circuit.innerHTML, /fill="#d1fae5"/); // correct gate marked green
-  assert.match(circuit.innerHTML, /fill="#ffe4e6"/); // wrong/unanswered marked red
+  assert.match(circuit.innerHTML, /<rect class="gate-overlay gate-overlay--correct"[^>]*\/>/); // borderless shaded overlay
+  assert.match(circuit.innerHTML, /gate-overlay--wrong/);
+  assert.doesNotMatch(circuit.innerHTML, /<rect class="gate-overlay[^>]*stroke=/);
 
   clickBlankGate(element, 1, 'Enter');
   gateButtons[3].dispatch('click'); // replace wrong answer with NOT
@@ -344,12 +345,11 @@ test('choose-the-expression offers valid distractors and scores the selection', 
   assert.equal(distractors.length, 3);
   assert.equal(new Set(distractors).size, 3);
 
-  // Wrong selection scores 0 and shows the topic hint
+  // Wrong selection scores 0
   const wrongIndex = state.choices.findIndex(c => !c.correct);
   clickChoice(element, wrongIndex);
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 0 / 1');
-  assert.ok(element('practice-hint').textContent.length > 0);
   assert.match(element('practice-choices').innerHTML, /choice-btn--wrong/);
   assert.match(element('practice-choices').innerHTML, /choice-btn--correct/);
 
@@ -358,7 +358,6 @@ test('choose-the-expression offers valid distractors and scores the selection', 
   clickChoice(element, rightIndex);
   element('btn-check-practice').dispatch('click');
   assert.equal(element('practice-score').textContent, 'Score: 1 / 1');
-  assert.equal(element('practice-hint').textContent, '');
 });
 
 test('session results accumulate and persist to localStorage', () => {
@@ -439,4 +438,17 @@ test('copying the notation preserves operators, grouping and nested overbars', (
   selection.getRangeAt = () => ({ cloneContents: () => ({ textContent: 'other content' }) });
   documentListeners.copy(event);
   assert.equal(prevented, false);
+});
+
+test('check button checks first, then loads a new question', () => {
+  const { element, context, LB } = createWorkbench();
+  switchActivity(element, context, 'choose');
+  const first = LB.practice.state.question;
+  clickChoice(element, 0);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(LB.practice.state.checked, true);
+  assert.equal(LB.practice.state.question, first);
+  element('btn-check-practice').dispatch('click');
+  assert.equal(LB.practice.state.checked, false);
+  assert.notEqual(LB.practice.state.question, first);
 });

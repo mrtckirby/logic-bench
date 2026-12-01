@@ -16,7 +16,7 @@ A-Level 7517 4.1.3; no stateful logic):
 - *Choose the expression* — match one of four expressions (one correct, three
   functionally distinct generated distractors) to the circuit shown.
 
-Wrong answers show a topic hint. Session scores accumulate in the toolbar and
+Session scores accumulate in the toolbar and
 the last 20 results persist in `localStorage`.
 
 Each new question randomly selects an activity. **Advanced mode** switches to
@@ -26,7 +26,10 @@ the checkbox starts a new question.
 The banner switches between Explore and Practice. In each practice activity the
 instructions appear above the reference on the left and the answer area on the
 right (stacked on smaller screens). The gate picker shows both names and shapes;
-the question and answer buttons sit below the panes.
+the shorter pane stretches to match the taller one. A single forward-arrow
+button below the panes checks answers on the first click and loads a new
+question on the second. The gate picker lists options vertically, and gate
+selection/correctness is shown with borderless shaded overlays.
 
 Select and copy the Boolean Algebra Notation to paste it into Word as text.
 NOT bars are copied as Unicode combining overlines, including nested bars;

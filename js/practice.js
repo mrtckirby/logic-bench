@@ -27,7 +27,6 @@ window.LogicBench = window.LogicBench || {};
     choices: [],    // choose-the-expression options [{ html, correct }]
     selected: null,
     topic: '',
-    hint: '',
     checked: false,
     lastIndex: -1,
     session: { correct: 0, total: 0, answered: 0 }
@@ -183,10 +182,8 @@ window.LogicBench = window.LogicBench || {};
     const { variables, intermediateExprs } = LB.algebra.analyzeAst(ast);
     state.question = { expression: entry.expression, outputName, ast, variables, subExpressions: intermediateExprs };
     state.topic = entry.topic;
-    state.hint = entry.hint;
     state.choices = state.activity === 'choose' ? buildChoices(entry.expression, outputName) : [];
     state.selected = null;
-    dom.hint.textContent = '';
     state.gates = LB.circuit.analyzeGates(ast).gateNodes;
     state.blanks = chooseBlanks(state.gates);
     state.guesses = {};
@@ -212,7 +209,6 @@ window.LogicBench = window.LogicBench || {};
     dom.score.className = correctCount === blanks.length
       ? 'text-xs font-bold text-emerald-700'
       : 'text-xs font-bold text-amber-800';
-    if (correctCount < blanks.length) dom.hint.textContent = state.hint;
     recordResult(correctCount, blanks.length);
     render();
   }
@@ -225,7 +221,6 @@ window.LogicBench = window.LogicBench || {};
     dom.score.className = correct
       ? 'text-xs font-bold text-emerald-700'
       : 'text-xs font-bold text-amber-800';
-    if (!correct) dom.hint.textContent = state.hint;
     recordResult(correct ? 1 : 0, 1);
     render();
   }
@@ -264,7 +259,6 @@ window.LogicBench = window.LogicBench || {};
     dom.score.className = correctCount === totalCells
       ? 'text-xs font-bold text-emerald-700'
       : 'text-xs font-bold text-amber-800';
-    if (correctCount < totalCells) dom.hint.textContent = state.hint;
     recordResult(correctCount, totalCells);
     render();
   }
@@ -319,7 +313,10 @@ window.LogicBench = window.LogicBench || {};
   }
 
   function openPalette(gateIndex, x, y) {
+    closePalette();
     activeBlank = gateIndex;
+    const blank = dom.circuit.querySelector(`.gate-blank[data-gate-index="${gateIndex}"]`);
+    if (blank && blank.classList) blank.classList.add('gate-blank--open');
     dom.palette.classList.remove('hidden');
     const bounds = dom.palette.getBoundingClientRect();
     dom.palette.style.left = `${Math.max(0, Math.min(x, window.innerWidth - bounds.width))}px`;
@@ -329,6 +326,8 @@ window.LogicBench = window.LogicBench || {};
   }
 
   function closePalette() {
+    const open = dom.circuit && dom.circuit.querySelector('.gate-blank--open');
+    if (open && open.classList) open.classList.remove('gate-blank--open');
     activeBlank = null;
     dom.palette.classList.add('hidden');
   }
@@ -355,7 +354,6 @@ window.LogicBench = window.LogicBench || {};
       infoHeading: document.getElementById('practice-info-heading'),
       answerHeading: document.getElementById('practice-answer-heading'),
       score: document.getElementById('practice-score'),
-      hint: document.getElementById('practice-hint'),
       history: document.getElementById('practice-history'),
       question: document.getElementById('practice-question'),
       choices: document.getElementById('practice-choices'),
@@ -373,8 +371,10 @@ window.LogicBench = window.LogicBench || {};
       state.lastIndex = -1;
       newQuestion();
     });
-    document.getElementById('btn-new-question').addEventListener('click', newQuestion);
-    document.getElementById('btn-check-practice').addEventListener('click', checkAnswers);
+    document.getElementById('btn-check-practice').addEventListener('click', () => {
+      if (state.checked) newQuestion();
+      else checkAnswers();
+    });
     dom.table.addEventListener('click', onTableClick);
 
     dom.choices.addEventListener('click', event => {
@@ -383,8 +383,7 @@ window.LogicBench = window.LogicBench || {};
       state.selected = Number(button.getAttribute('data-choice'));
       state.checked = false;
       dom.score.textContent = '';
-      dom.hint.textContent = '';
-      render();
+        render();
     });
 
     // Gate picking: palette popover, keyboard access and dismissal
